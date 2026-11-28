@@ -566,3 +566,24 @@ body {
 .dovus.is-menu .hud__durdur-satir {
   display: none;
 }
+
+/* Görsel kanıt denemesi (/gorsel-kanit) */
+.kanit-bilgi,
+.kanit-yardim {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 6px 18px;
+  background: rgb(16 10 24 / 0.72);
+  color: #fff3dc;
+  font-size: 30px;
+  white-space: nowrap;
+  border-radius: 6px;
+}
+.kanit-bilgi {
+  top: 120px;
+}
+.kanit-yardim {
+  bottom: 18px;
+  font-size: 26px;
+}
