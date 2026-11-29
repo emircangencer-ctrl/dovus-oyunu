@@ -20,7 +20,10 @@ from PIL import Image
 sys.path.insert(0, os.path.dirname(__file__))
 import toon  # noqa: E402
 
-OUT = '/home/claude/kanit/spike/assets'
+HD = os.environ.get('HD') == '1'
+OUT = os.environ.get('OUT', 'cikti/hd' if HD else 'cikti/piksel')
+K = 2 if HD else 1  # çıktı ölçeği (HD: 1920×1080)
+SSR = 2 if HD else 1  # HD'de iki kat render edip küçült (yumuşak kenar)
 TMP = '/tmp/sahne'
 SW, SH = 960, 540
 STAGE_W = 1440
@@ -209,12 +212,15 @@ def render_layer(scn, colls, show, w, h, tag, pal=PAL, light=L):
         c.hide_render = True
     for name in show:
         colls[name].hide_render = False
-    scn.render.resolution_x, scn.render.resolution_y = w, h
+    scn.render.resolution_x, scn.render.resolution_y = w * SSR, h * SSR
     os.makedirs(TMP, exist_ok=True)
     exr = f'{TMP}/{tag}.exr'
     scn.render.filepath = exr
     bpy.ops.render.render(write_still=True)
-    return shade(exr, pal, light)
+    im = shade_smooth(exr, pal, light) if HD else shade(exr, pal, light)
+    if SSR > 1:
+        im = _down(im, SSR)
+    return im
 
 
 def shade(exr, pal, light):
@@ -248,6 +254,102 @@ def shade(exr, pal, light):
         sel = line & (m == mi)
         img[sel, :3] = cols[4] if mi not in (FAR,) else cols[3]
     return Image.fromarray(img, 'RGBA')
+
+
+def _down(im, f):
+    a = np.asarray(im).astype(np.float32) / 255
+    pm = a.copy()
+    pm[..., :3] *= pm[..., 3:4]
+    small = Image.fromarray((pm * 255).astype(np.uint8), 'RGBA').resize((im.width // f, im.height // f), Image.LANCZOS)
+    b = np.asarray(small).astype(np.float32) / 255
+    out = b.copy()
+    out[..., :3] = np.where(b[..., 3:4] > 1e-3, b[..., :3] / np.maximum(b[..., 3:4], 1e-3), 0)
+    return Image.fromarray((np.clip(out, 0, 1) * 255).astype(np.uint8), 'RGBA')
+
+
+def _ss(e0, e1, x):
+    t = np.clip((x - e0) / (e1 - e0), 0, 1)
+    return t * t * (3 - 2 * t)
+
+
+def shade_smooth(exr, pal, light):
+    """HD sahne: yumuşak geçişli ışık bantları, ince koyu çizgi; renk paletin orta tonundan."""
+    ch = toon.read_exr(exr)
+    alpha = toon.get(ch, 'Combined')[..., 3] > 0.5
+    n = np.stack([toon.get(ch, 'Normal.X'), toon.get(ch, 'Normal.Y'), toon.get(ch, 'Normal.Z')], axis=-1)
+    nn = n / np.maximum(np.linalg.norm(n, axis=-1, keepdims=True), 1e-6)
+    depth = toon.get(ch, 'Depth.Z')
+    m = np.rint(toon.get(ch, 'Material Index.X')).astype(int)
+    m[~alpha] = 0
+    d = nn @ light
+    t = 0.3 * _ss(-0.1, 0.12, d) + 0.35 * _ss(0.35, 0.55, d) + 0.35 * _ss(0.75, 0.9, d)
+    img = np.zeros(alpha.shape + (4,), dtype=np.float32)
+    for mi, cols in pal.items():
+        c = np.array([toon.hex_rgb(x) for x in cols], dtype=np.float32) / 255
+        sel = alpha & (m == mi)
+        if not sel.any():
+            continue
+        tt = t[sel][:, None]
+        # gölge (3) → orta (2) → açık (1) → vurgu (0) arasında yumuşak geçiş
+        col = np.where(tt < 0.5, c[3] + (c[2] - c[3]) * (tt / 0.5), c[2] + (c[1] - c[2]) * ((tt - 0.5) / 0.35))
+        col = np.where(tt > 0.85, c[1] + (c[0] - c[1]) * ((tt - 0.85) / 0.15), col)
+        img[sel, :3] = col
+        img[sel, 3] = 1
+    edge = alpha & ~(toon._shift(alpha, 0, 1) & toon._shift(alpha, 0, -1) & toon._shift(alpha, 1, 0) & toon._shift(alpha, -1, 0))
+    dz = np.zeros(alpha.shape, dtype=bool)
+    for dy, dx in ((0, 1), (0, -1), (1, 0), (-1, 0)):
+        dz |= alpha & toon._shift(alpha, dy, dx) & (toon._shiftv(depth, dy, dx) - depth > 1.2)
+    line = edge | dz
+    for mi, cols in pal.items():
+        sel = line & (m == mi)
+        img[sel, :3] = np.array(toon.hex_rgb(cols[4] if mi != FAR else cols[3]), dtype=np.float32) / 255
+    return Image.fromarray((img * 255).astype(np.uint8), 'RGBA')
+
+
+def sky_smooth():
+    W, H = 1040 * K, SH * K
+    stops = [(0, (46, 44, 104)), (0.45, (150, 96, 150)), (0.78, (250, 170, 120)), (1.0, (255, 214, 160))]
+    y = np.linspace(0, 1, H) / 0.86
+    y = np.clip(y, 0, 1)
+    col = np.zeros((H, 3))
+    for (a, ca), (b, cb) in zip(stops, stops[1:]):
+        sel = (y >= a) & (y <= b)
+        q = ((y[sel] - a) / (b - a))[:, None]
+        col[sel] = np.array(ca) + (np.array(cb) - np.array(ca)) * q
+    img = np.repeat(col[:, None, :], W, axis=1)
+    yy, xx = np.mgrid[0:H, 0:W]
+    cx, cy, r = 700 * K, int(H * 0.55), 40 * K
+    dd = np.hypot(xx - cx, yy - cy)
+    glow = np.clip(1 - (dd - r) / (60 * K), 0, 1)[..., None] * 0.45
+    img = img * (1 - glow) + np.array([255, 230, 170]) * glow
+    img[dd < r] = (255, 240, 200)
+    return Image.fromarray(img.astype(np.uint8), 'RGB')
+
+
+def cloud_smooth(w, h, seed):
+    """Yumuşak çizgi film bulutu: kenarlar görüntü içinde kalır, alt kenar düz ama yumuşak."""
+    s = 4
+    W, Hh = w * K * s, h * K * s
+    rnd = random.Random(seed)
+    yy, xx = np.mgrid[0:Hh, 0:W]
+    a = np.zeros((Hh, W), bool)
+    for _ in range(9):
+        rx, ry = rnd.uniform(0.10, 0.2) * W, rnd.uniform(0.25, 0.42) * Hh
+        cx = rnd.uniform(rx + 0.02 * W, W - rx - 0.02 * W)
+        cy = rnd.uniform(max(ry + 0.04 * Hh, 0.45 * Hh), 0.72 * Hh)
+        a |= ((xx - cx) / rx) ** 2 + ((yy - cy) / ry) ** 2 < 1
+    # alt kenar: düz taban, 6 piksellik yumuşak geçiş
+    base = 0.8 * Hh
+    fade = np.clip((base - yy) / (6 * K * s), 0, 1)
+    img = np.zeros((Hh, W, 4), np.float32)
+    shade_y = yy / Hh
+    top = np.array([255, 240, 222]) / 255
+    bot = np.array([196, 136, 160]) / 255
+    t = np.clip((shade_y - 0.3) / 0.5, 0, 1)[..., None]
+    img[..., :3] = top * (1 - t) + bot * t
+    img[..., 3] = a * fade * 0.96
+    im = Image.fromarray((img * 255).astype(np.uint8), 'RGBA')
+    return _down(im, s)
 
 
 def sky():
@@ -412,18 +514,19 @@ def main():
     for name, par, ppm, cz, pitch in specs:
         w = int(SW + (STAGE_W - SW) * par)
         width_m = w / ppm
+        w *= K
         if name == 'near':
             # zemin y=0 ekranda FLOOR_Y'ye otursun: kamerayı ortala
             cz = (FLOOR_Y - SH / 2) / ppm / math.cos(math.radians(pitch))
         cam(scn, width_m, 0, cz, pitch)
-        im = render_layer(scn, colls, [name], w, SH, name)
+        im = render_layer(scn, colls, [name], w, SH * K, name)
         layers[name] = (im, par)
         im.save(f'{OUT}/sahne_{name}.png', optimize=True)
         print(name, w)
 
-    sky().save(f'{OUT}/sahne_gok.png', optimize=True)
+    (sky_smooth() if HD else sky()).save(f'{OUT}/sahne_gok.png', optimize=True)
     for i, (w, h) in enumerate([(220, 70), (160, 50), (260, 80)]):
-        cloud(w, h, i).save(f'{OUT}/bulut_{i}.png')
+        (cloud_smooth(w, h, i) if HD else cloud(w, h, i)).save(f'{OUT}/bulut_{i}.png')
 
     # balon: gözyaşı biçimli küre + dikey şeritler + sepet
     for c in colls.values():
@@ -449,14 +552,14 @@ def main():
         for cname, pc in BALLOON_COLORS.items():
             pal = {**PAL, **pc}
             cam(scn, 3.4, 0, 1.0, 3)
-            im = render_layer(scn, colls, ['balon'], size, int(size * 1.2), f'balon{size}{cname}', pal=pal)
+            im = render_layer(scn, colls, ['balon'], size * K, int(size * 1.2) * K, f'balon{size}{cname}', pal=pal)
             fn = f'balon_{cname}_{size}.png'
             im.save(f'{OUT}/{fn}')
             balloons.setdefault(str(size), []).append(fn)
     json.dump(
         {
-            'floorY': FLOOR_Y,
-            'stageW': STAGE_W,
+            'floorY': FLOOR_Y * K,
+            'stageW': STAGE_W * K,
             'layers': [
                 {'img': 'sahne_gok.png', 'par': 0.08},
                 {'img': 'sahne_far.png', 'par': 0.22},
@@ -470,4 +573,5 @@ def main():
     )
 
 
-main()
+if __name__ == '__main__':
+    main()

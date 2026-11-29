@@ -11,3 +11,5 @@ blob-report/
 .superpowers/
 .DS_Store
 tmp-shot/
+tools/sprite-hatti/cikti/
+tools/sprite-hatti/__pycache__/

@@ -1,28 +1,35 @@
 /**
- * Görsel kanıt (deneme sayfası, /gorsel-kanit): 3D'den üretilmiş pehlivan + hareketli Kapadokya sahnesi.
- * Amaç görüntüyü değerlendirmek; dövüş kuralları burada basitleştirilmiştir (gerçek simülasyon değil).
+ * Görsel kanıt (deneme sayfası, /gorsel-kanit): Canva görselinden üretilmiş 3D pehlivan (Meshy + Mixamo hareketleri),
+ * HD çizgi film render ve hareketli Kapadokya sahnesi. Tuval 1920×1080; dövüş kuralları burada basitleştirilmiştir.
  */
-import { keepFitted } from '../viewport/fit';
 import { type FighterSet, loadFighter, loadImage, loadJson, type StageMeta } from './assets';
 import { burst, drawEffect, type Effect, stepEffects } from './effects';
 
-const SW = 960;
-const SH = 540;
+const SW = 1920;
+const SH = 1080;
 const SIZES = ['kucuk', 'xiii', 'buyuk'] as const;
 type Size = (typeof SIZES)[number];
 const SIZE_LABEL: Record<Size, string> = {
-  kucuk: 'Boy: KÜÇÜK (şimdiki, ekranın ~%30u)',
+  kucuk: 'Boy: KÜÇÜK (ekranın ~%30u)',
   xiii: 'Boy: KOF XIII (ekranın ~%37si) — önerilen',
   buyuk: 'Boy: BÜYÜK (ekranın ~%44ü)',
 };
-const SIZE_K: Record<Size, number> = { kucuk: 0.8, xiii: 1, buyuk: 1.2 };
-
-type Attack = { anim: string; active: number; reach: number; heavy: boolean; special?: boolean };
-const ATTACKS: Record<string, Attack> = {
-  KeyU: { anim: 'hafif_yumruk', active: 2, reach: 150, heavy: false },
-  KeyK: { anim: 'agir_tekme', active: 3, reach: 175, heavy: true },
-  KeyI: { anim: 'ozel', active: 2, reach: 260, heavy: true, special: true },
+const SIZE_K: Record<Size, number> = { kucuk: 0.8, xiii: 1, buyuk: 1.18 };
+const COLOR_LABEL: Record<string, string> = {
+  siyah: 'siyah kıspet',
+  kizil: 'kızıl kıspet',
+  lacivert: 'lacivert kıspet',
 };
+
+type Attack = { anim: string; reach: number; heavy: boolean; special?: boolean; hy: number };
+const ATTACKS: Record<string, Attack> = {
+  KeyU: { anim: 'hafif_yumruk', reach: 340, heavy: false, hy: 330 },
+  KeyK: { anim: 'agir_tekme', reach: 330, heavy: true, hy: 240 },
+  KeyI: { anim: 'ozel', reach: 0, heavy: true, special: true, hy: 268 },
+};
+const WALKS = new Set(['yuru_ileri', 'yuru_geri']);
+const WARM = ['#fffdf2', '#ffd75a', '#ff8a2a'];
+const BLUE = ['#ffffff', '#bfe8ff', '#5aa8ff'];
 
 type F = {
   x: number;
@@ -30,34 +37,47 @@ type F = {
   anim: string;
   step: number;
   tick: number;
-  pal: string;
+  color: string;
   attack?: Attack;
   hitDone?: boolean;
   push: number;
 };
+type Balloon = { img: HTMLImageElement; x: number; y: number; par: number; vy: number; ph: number; layer: number };
+type Cloud = { img: HTMLImageElement; x: number; y: number; v: number };
 
 function must<T>(v: T | undefined, what: string): T {
   if (v === undefined) throw new Error(`Eksik veri: ${what}`);
   return v;
 }
 
-type Balloon = { img: HTMLImageElement; x: number; y: number; par: number; vy: number; ph: number; layer: number };
-type Cloud = { img: HTMLImageElement; x: number; y: number; v: number };
+function fit(canvas: HTMLCanvasElement): void {
+  const s = Math.min(window.innerWidth / SW, window.innerHeight / SH);
+  canvas.style.width = `${Math.floor(SW * s)}px`;
+  canvas.style.height = `${Math.floor(SH * s)}px`;
+  canvas.style.position = 'fixed';
+  canvas.style.left = `${Math.floor((window.innerWidth - SW * s) / 2)}px`;
+  canvas.style.top = `${Math.floor((window.innerHeight - SH * s) / 2)}px`;
+  canvas.style.imageRendering = 'auto';
+}
 
-export async function startShowcase(canvas: HTMLCanvasElement, ui: HTMLElement): Promise<void> {
+export async function startShowcase(canvas: HTMLCanvasElement, _ui: HTMLElement): Promise<void> {
   document.body.dataset.ekran = 'gorsel-kanit';
-  const stageEl = document.createElement('div');
-  stageEl.className = 'sahne kanit-sahne';
-  stageEl.innerHTML = `<div class="kanit-bilgi" data-kanit-bilgi></div>
+  canvas.width = SW;
+  canvas.height = SH;
+  fit(canvas);
+  window.addEventListener('resize', () => fit(canvas));
+  const overlay = document.createElement('div');
+  overlay.className = 'kanit-katman';
+  overlay.innerHTML = `<div class="kanit-bilgi" data-kanit-bilgi></div>
     <div class="kanit-yardim">← → yürü · U hafif yumruk · K ağır tekme · I özel hareket · 1 2 3 karakter boyu · P renk seçeneği</div>`;
-  ui.appendChild(stageEl);
-  keepFitted(canvas, ui, stageEl);
-  const info = stageEl.querySelector<HTMLElement>('[data-kanit-bilgi]');
+  document.body.appendChild(overlay);
+  const info = overlay.querySelector<HTMLElement>('[data-kanit-bilgi]');
 
   const ctx = canvas.getContext('2d');
   if (!ctx) throw new Error('2D bağlam yok');
   const g: CanvasRenderingContext2D = ctx;
-  g.imageSmoothingEnabled = false;
+  g.imageSmoothingEnabled = true;
+  g.imageSmoothingQuality = 'high';
 
   const stage = await loadJson<StageMeta>('sahne.json');
   const layers = await Promise.all(stage.layers.map(async (l) => ({ img: await loadImage(l.img), par: l.par })));
@@ -65,27 +85,28 @@ export async function startShowcase(canvas: HTMLCanvasElement, ui: HTMLElement):
   const balloonImgs: Record<string, HTMLImageElement[]> = {};
   for (const [size, list] of Object.entries(stage.balloons))
     balloonImgs[size] = await Promise.all(list.map((b) => loadImage(b)));
-  const fighters = {} as Record<Size, FighterSet>;
-  for (const s of SIZES) fighters[s] = await loadFighter(s);
+  const fs: FighterSet = await loadFighter();
+  const meta = fs.meta;
+  const colors = meta.colors;
 
   let size: Size = 'xiii';
-  const palNames = Object.keys(fighters.xiii.meta.palettes);
+  const k = () => SIZE_K[size];
   const p1: F = {
-    x: stage.stageW / 2 - 150,
+    x: stage.stageW / 2 - 300,
     dir: 1,
     anim: 'bekle',
     step: 0,
     tick: 0,
-    pal: must(palNames[0], 'palet'),
+    color: must(colors[0], 'renk'),
     push: 0,
   };
   const p2: F = {
-    x: stage.stageW / 2 + 150,
+    x: stage.stageW / 2 + 300,
     dir: -1,
     anim: 'bekle',
-    step: 0,
+    step: 11,
     tick: 0,
-    pal: must(palNames[1], 'palet'),
+    color: must(colors[1], 'renk'),
     push: 0,
   };
   const effects: Effect[] = [];
@@ -100,23 +121,24 @@ export async function startShowcase(canvas: HTMLCanvasElement, ui: HTMLElement):
     const list = must(balloonImgs[key], `balon ${key}`);
     return must(list[i % list.length], `balon ${key}/${i}`);
   };
-  [
+  const tiers: [string, number, number][] = [
     ['26', 0.15, 4],
     ['44', 0.35, 3],
     ['72', 0.6, 2],
-  ].forEach(([key, par, n], li) => {
-    for (let i = 0; i < (n as number); i++)
+  ];
+  tiers.forEach(([key, par, n], li) => {
+    for (let i = 0; i < n; i++)
       balloons.push({
-        img: bl(key as string, i + li),
-        x: 80 + ((i * 397 + li * 211) % 1100),
-        y: 40 + ((i * 131 + li * 59) % 220),
-        par: par as number,
-        vy: -0.05 - li * 0.03,
+        img: bl(key, i + li),
+        x: 160 + ((i * 794 + li * 422) % 2200),
+        y: 80 + ((i * 262 + li * 118) % 440),
+        par,
+        vy: -0.1 - li * 0.06,
         ph: i * 1.7 + li,
         layer: li,
       });
   });
-  const clouds: Cloud[] = cloudImgs.map((img, i) => ({ img, x: i * 380 + 60, y: 40 + i * 50, v: 0.06 + i * 0.03 }));
+  const clouds: Cloud[] = cloudImgs.map((img, i) => ({ img, x: i * 760 + 120, y: 80 + i * 100, v: 0.12 + i * 0.06 }));
 
   const keys = new Set<string>();
   const pressed = new Set<string>();
@@ -127,131 +149,129 @@ export async function startShowcase(canvas: HTMLCanvasElement, ui: HTMLElement):
   });
   window.addEventListener('keyup', (e) => keys.delete(e.code));
 
-  const meta = () => fighters[size].meta;
-  const k = () => SIZE_K[size];
+  const anim = (f: F) => must(meta.anims[f.anim], f.anim);
+  const stepOf = (f: F) => must(anim(f).seq[f.step], `${f.anim} adım`);
 
-  function setAnim(f: F, anim: string): void {
-    if (f.anim === anim) return;
-    f.anim = anim;
+  function setAnim(f: F, name: string): void {
+    if (f.anim === name) return;
+    f.anim = name;
     f.step = 0;
     f.tick = 0;
     f.hitDone = false;
   }
 
+  /** Bir tik ilerlet; yürüyüşte kalça kaymasını dünyaya aktar (ayak yere basılı kalsın). Bittiyse true. */
   function advance(f: F): boolean {
-    const a = must(meta().anims[f.anim], f.anim);
+    const a = anim(f);
     f.tick++;
-    if (f.tick >= must(a.seq[f.step], `${f.anim} adım`).t) {
-      f.tick = 0;
-      f.step++;
-      if (f.step >= a.seq.length) {
-        if (a.loop) f.step = 0;
-        else return true;
+    if (f.tick < stepOf(f).t) return false;
+    f.tick = 0;
+    const prev = stepOf(f);
+    f.step++;
+    if (f.step >= a.seq.length) {
+      if (!a.loop) {
+        f.step = a.seq.length - 1;
+        return true;
       }
+      f.step = 0;
+      if (WALKS.has(f.anim)) {
+        const first = must(a.seq[0], 'ilk');
+        const last = must(a.seq[a.seq.length - 1], 'son');
+        f.x += ((last.hx - first.hx) / (a.seq.length - 1)) * k() * f.dir;
+      }
+      return false;
     }
+    if (WALKS.has(f.anim)) f.x += (stepOf(f).hx - prev.hx) * k() * f.dir;
     return false;
+  }
+
+  function hitP2(hx: number, hy: number, heavy: boolean, dir: 1 | -1, cols: string[]): void {
+    hits++;
+    effects.push({ kind: heavy ? 'kivilcim_agir' : 'kivilcim_hafif', x: hx, y: hy, dir, t: 0, life: heavy ? 9 : 7 });
+    burst(effects, hx, hy, heavy ? 14 : 7, frame + hits, cols);
+    hitstop = heavy ? 12 : 8;
+    shake = Math.max(shake, heavy ? 10 : 4);
+    p2.anim = '';
+    setAnim(p2, 'darbe');
+    p2.push = heavy ? 40 : 22;
   }
 
   function update(): void {
     frame++;
     for (const c of clouds) {
       c.x -= c.v;
-      if (c.x < -c.img.width) c.x = SW + 40;
+      if (c.x < -c.img.width) c.x = SW + 80;
     }
     for (const b of balloons) {
       b.y += b.vy;
-      if (b.y < -100) b.y = 300;
+      if (b.y < -200) b.y = 600;
     }
     if (pressed.has('Digit1')) size = 'kucuk';
     if (pressed.has('Digit2')) size = 'xiii';
     if (pressed.has('Digit3')) size = 'buyuk';
-    if (pressed.has('KeyP')) p1.pal = must(palNames[(palNames.indexOf(p1.pal) + 1) % palNames.length], 'palet');
-
+    if (pressed.has('KeyP')) {
+      const next = (c: string) => must(colors[(colors.indexOf(c) + 1) % colors.length], 'renk');
+      p1.color = next(p1.color);
+      if (p2.color === p1.color) p2.color = next(p2.color);
+    }
     if (hitstop > 0) {
       hitstop--;
       pressed.clear();
       return;
     }
-    // oyuncu 1
-    const busy = !!p1.attack;
-    if (!busy) {
+    if (!p1.attack) {
       for (const [code, atk] of Object.entries(ATTACKS)) {
-        if (pressed.has(code)) {
-          p1.attack = atk;
-          setAnim(p1, atk.anim);
-          p1.hitDone = false;
-          if (atk.special) {
-            flash = 6;
-            effects.push({ kind: 'toz', x: p1.x - 30 * p1.dir, y: stage.floorY, dir: p1.dir, t: 0, life: 14 });
-          }
-          break;
-        }
+        if (!pressed.has(code)) continue;
+        p1.attack = atk;
+        setAnim(p1, atk.anim);
+        if (atk.special) flash = 5;
+        break;
       }
     }
     if (!p1.attack) {
       const fwd = keys.has('ArrowRight') || keys.has('KeyD');
       const back = keys.has('ArrowLeft') || keys.has('KeyA');
-      const w = meta().walk;
-      if (fwd && !back) {
-        setAnim(p1, 'yuru_ileri');
-        p1.x += w.ileri;
-      } else if (back && !fwd) {
-        setAnim(p1, 'yuru_geri');
-        p1.x -= w.geri;
-      } else setAnim(p1, 'bekle');
+      if (fwd && !back) setAnim(p1, p1.dir > 0 ? 'yuru_ileri' : 'yuru_geri');
+      else if (back && !fwd) setAnim(p1, p1.dir > 0 ? 'yuru_geri' : 'yuru_ileri');
+      else setAnim(p1, 'bekle');
     }
     const done = advance(p1);
     if (p1.attack) {
       const atk = p1.attack;
-      if (!p1.hitDone && p1.step === atk.active && p1.tick === 0) {
+      const active = anim(p1).active ?? 0;
+      if (!p1.hitDone && p1.step === active && p1.tick === 0) {
         p1.hitDone = true;
         if (atk.special) {
-          effects.push({
-            kind: 'dalga',
-            x: p1.x + 120 * k() * p1.dir,
-            y: stage.floorY - 150 * k(),
-            dir: p1.dir,
-            t: 0,
-            life: 14,
-          });
-          burst(effects, p1.x + 120 * k() * p1.dir, stage.floorY - 150 * k(), 14, frame);
-          shake = 6;
-        }
-        if (Math.abs(p2.x - p1.x) < atk.reach * k()) {
-          hits++;
-          const hx = p2.x - 38 * k() * p1.dir;
-          const hy = stage.floorY - (atk.anim === 'agir_tekme' ? 120 : 165) * k();
-          effects.push({
-            kind: atk.heavy ? 'kivilcim_agir' : 'kivilcim_hafif',
-            x: hx,
-            y: hy,
-            dir: p1.dir,
-            t: 0,
-            life: atk.heavy ? 8 : 6,
-          });
-          burst(effects, hx, hy, atk.heavy ? 10 : 5, frame + hits);
-          hitstop = atk.heavy ? 12 : 8;
-          shake = Math.max(shake, atk.heavy ? 8 : 3);
-          setAnim(p2, 'darbe');
-          p2.push = atk.heavy ? 26 : 14;
+          // enerji topu ellerden çıkar, yol alır, değince vurur
+          const bx = p1.x + 190 * k() * p1.dir;
+          const by = stage.floorY - atk.hy * k();
+          effects.push({ kind: 'ates_topu', x: bx, y: by, dir: p1.dir, t: 0, life: 150, r: 58 * k() });
+          burst(effects, bx, by, 10, frame, BLUE);
+        } else if (Math.abs(p2.x - p1.x) < atk.reach * k()) {
+          hitP2(p2.x - 80 * k() * p1.dir, stage.floorY - atk.hy * k(), atk.heavy, p1.dir, WARM);
         }
       }
       if (done) {
         p1.attack = undefined;
         setAnim(p1, 'bekle');
       }
-    } else if (done) setAnim(p1, 'bekle');
-    // kukla (oyuncu 2)
+    }
+    for (const e of effects) {
+      if (e.kind !== 'ates_topu' || e.t >= e.life) continue;
+      if (Math.abs(e.x - p2.x) < 70 * k()) {
+        e.t = e.life;
+        hitP2(p2.x - 50 * k() * e.dir, e.y, true, e.dir, BLUE);
+      } else if (e.x < -200 || e.x > stage.stageW + 200) e.t = e.life;
+    }
     if (advance(p2)) setAnim(p2, 'bekle');
     if (p2.push > 0) {
-      p2.x += p2.dir * -1 * Math.max(1, p2.push / 6);
-      p2.push -= 2;
-      if (frame % 6 === 0) effects.push({ kind: 'toz', x: p2.x, y: stage.floorY, dir: p2.dir, t: 0, life: 12 });
+      p2.x -= p2.dir * Math.max(2, p2.push / 4);
+      p2.push -= 3;
+      if (frame % 5 === 0) effects.push({ kind: 'toz', x: p2.x, y: stage.floorY, dir: p2.dir, t: 0, life: 16, r: 26 });
     }
-    // sınırlar ve yüz yüze bakma
-    const minGap = 118 * k();
-    p1.x = Math.max(60, Math.min(stage.stageW - 60, p1.x));
-    p2.x = Math.max(60, Math.min(stage.stageW - 60, p2.x));
+    const minGap = 210 * k();
+    p1.x = Math.max(120, Math.min(stage.stageW - 120, p1.x));
+    p2.x = Math.max(120, Math.min(stage.stageW - 120, p2.x));
     if (Math.abs(p2.x - p1.x) < minGap) p1.x = p2.x - minGap * Math.sign(p2.x - p1.x || 1);
     p1.dir = p2.x >= p1.x ? 1 : -1;
     p2.dir = p1.x >= p2.x ? 1 : -1;
@@ -261,58 +281,71 @@ export async function startShowcase(canvas: HTMLCanvasElement, ui: HTMLElement):
     pressed.clear();
   }
 
-  function drawFighter(f: F, cam: number, ox: number, oy: number): void {
-    const set = fighters[size];
-    const step = must(must(set.meta.anims[f.anim], f.anim).seq[f.step], 'adım');
-    const fr = must(set.meta.frames[step.f], 'kare');
-    const atlas = must(set.atlas[f.pal], f.pal);
-    const x = Math.round(f.x - cam) + ox;
-    // gölge
-    g.fillStyle = 'rgba(70,30,50,0.35)';
-    const sw = Math.round(46 * k());
-    for (let yy = -4; yy <= 4; yy++) {
-      const w = Math.round(sw * Math.sqrt(1 - (yy / 5) ** 2));
-      g.fillRect(x - w, stage.floorY + yy + oy, w * 2, 1);
-    }
+  function drawFighter(f: F, cam: number, oy: number): void {
+    const st = stepOf(f);
+    const fr = must(meta.frames[st.f], 'kare');
+    const sheet = must(must(fs.sheets[f.color], f.color)[fr.p], 'sayfa');
+    const kk = k();
+    // yürüyüşte kalça dünyada sabit: sprite'ı kalça kaymasının tersine kaydır
+    const hx = WALKS.has(f.anim) ? st.hx * kk : 0;
+    const x = f.x - cam - hx * f.dir;
+    // yumuşak gölge
+    const grd = g.createRadialGradient(
+      x + hx * f.dir,
+      stage.floorY + oy,
+      4,
+      x + hx * f.dir,
+      stage.floorY + oy,
+      120 * kk,
+    );
+    grd.addColorStop(0, 'rgba(60,25,45,0.45)');
+    grd.addColorStop(1, 'rgba(60,25,45,0)');
+    g.fillStyle = grd;
+    g.beginPath();
+    g.ellipse(x + hx * f.dir, stage.floorY + oy, 120 * kk, 22 * kk, 0, 0, Math.PI * 2);
+    g.fill();
     g.save();
     g.translate(x, stage.floorY + oy);
     if (f.dir < 0) g.scale(-1, 1);
-    g.drawImage(atlas, fr.x, fr.y, fr.w, fr.h, fr.ox, fr.oy, fr.w, fr.h);
+    g.drawImage(sheet, fr.x, fr.y, fr.w, fr.h, fr.ox * kk, fr.oy * kk, fr.w * kk, fr.h * kk);
     g.restore();
   }
 
   function draw(): void {
     const mid = (p1.x + p2.x) / 2;
-    const cam = Math.round(Math.max(0, Math.min(stage.stageW - SW, mid - SW / 2)));
-    const ox = shake > 0 ? (shake % 2 === 0 ? 3 : -3) : 0;
-    const oy = shake > 0 ? (shake % 4 < 2 ? 2 : -1) : 0;
+    const cam = Math.max(0, Math.min(stage.stageW - SW, mid - SW / 2));
+    const ox = shake > 0 ? (shake % 2 === 0 ? 6 : -6) : 0;
+    const oy = shake > 0 ? (shake % 4 < 2 ? 4 : -2) : 0;
     const maxCam = stage.stageW - SW;
     layers.forEach((l, i) => {
-      const off = l.img.width > SW ? -Math.round((cam * (l.img.width - SW)) / maxCam) : 0;
+      const off = l.img.width > SW ? -(cam * (l.img.width - SW)) / maxCam : 0;
       g.drawImage(l.img, off + ox, oy);
-      if (i === 0) for (const c of clouds) g.drawImage(c.img, Math.round(c.x) + ox, c.y + oy);
+      if (i === 0) for (const c of clouds) g.drawImage(c.img, c.x + ox, c.y + oy);
       for (const b of balloons) {
         if (b.layer !== i) continue;
-        const bx = Math.round(b.x - cam * b.par) + ox;
-        const by = Math.round(b.y + Math.sin(frame / 50 + b.ph) * 3) + oy;
-        g.drawImage(b.img, (((bx % 1300) + 1300) % 1300) - 170, by);
+        const bx = b.x - cam * b.par + ox;
+        const by = b.y + Math.sin(frame / 50 + b.ph) * 6 + oy;
+        g.drawImage(b.img, (((bx % 2600) + 2600) % 2600) - 340, by);
       }
     });
     const order = p1.attack ? [p2, p1] : [p1, p2];
-    for (const f of order) drawFighter(f, cam - ox, 0, oy);
+    for (const f of order) drawFighter(f, cam - ox, oy);
     for (const e of effects) drawEffect(g, e, cam - ox);
     // basit can barları: oranı ekranla birlikte görmek için
-    g.fillStyle = '#1a1020';
-    g.fillRect(40, 28, 380, 22);
-    g.fillRect(SW - 420, 28, 380, 22);
-    g.fillStyle = '#f2c14a';
-    g.fillRect(43, 31, 374, 16);
-    g.fillRect(SW - 417, 31, 374, 16);
+    g.fillStyle = 'rgba(20,12,28,0.9)';
+    g.fillRect(80, 56, 760, 44);
+    g.fillRect(SW - 840, 56, 760, 44);
+    const bar = g.createLinearGradient(0, 62, 0, 94);
+    bar.addColorStop(0, '#ffe08a');
+    bar.addColorStop(1, '#e09a2a');
+    g.fillStyle = bar;
+    g.fillRect(86, 62, 748, 32);
+    g.fillRect(SW - 834, 62, 748, 32);
     if (flash > 0) {
-      g.fillStyle = `rgba(255,248,220,${flash / 10})`;
+      g.fillStyle = `rgba(255,248,220,${flash / 14})`;
       g.fillRect(0, 0, SW, SH);
     }
-    if (info) info.textContent = `${SIZE_LABEL[size]} · Renk: ${p1.pal.replace('_', ' ')}`;
+    if (info) info.textContent = `${SIZE_LABEL[size]} · Renk: ${COLOR_LABEL[p1.color] ?? p1.color}`;
   }
 
   let acc = 0;
