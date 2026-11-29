@@ -17,7 +17,7 @@ PAGE = 4096
 PAD = 6
 os.makedirs(OUT, exist_ok=True)
 
-META = {v: json.load(open(f'out/{v}/meta.json')) for v in ('v1', 'v2b', 'v3b')}
+META = {v: json.load(open(f'out/{v}/meta.json')) for v in ('v1', 'v2b', 'v3b', 'v4')}
 
 
 def rng(a, b, s=1):
@@ -31,16 +31,62 @@ MOVES = {
     'agir_tekme': ('v2b', rng(220, 242, 2) + [256, 259, 262] + rng(265, 292, 3), 2.3, False, 238, {262: 3}, False),
     'ozel': ('v3b', rng(10, 31, 3) + [44, 50, 54, 58] + rng(60, 70, 1) + [76, 84] + rng(120, 144, 3), 2.0, False, 64,
              {84: 4}, False),
+    # ileri atılma (→→): videodaki koşu adımları ~3 kat hızda
+    'atil': ('v4', rng(283, 360), 1.0, False, None, {}, True),
     'darbe': ('v3b', rng(179, 193, 2) + rng(197, 233, 4), 1.8, False, None, {}, False),
     # hafif darbe: başın geri gidip dönmesi (ileri-geri oynatma, kareler paylaşılır)
     'darbe_hafif': ('v3b', [179, 181, 183, 185, 187, 189, 187, 185, 183, 181, 179], 1.3, False, None, {189: 3}, False),
     'darbe_govde': ('v3b', rng(255, 281, 3) + rng(289, 341, 5), 1.8, False, None, {}, False),
 }
+# KOF benzeri süreler (60 tik = 1 sn): (hazırlık tiki, vuruş karesinde bekleme, toplam tik)
+TIMING = {
+    'hafif_yumruk': (4, 3, 16),
+    'agir_yumruk': (7, 4, 28),
+    'agir_tekme': (9, 4, 34),
+    'ozel': (14, 6, 46),
+    'darbe_hafif': (0, 0, 16),
+    'darbe': (0, 0, 24),
+    'darbe_govde': (0, 0, 30),
+    'atil': (0, 0, 28),
+}
+
+
+def _spread(frames, total):
+    """Kareleri video aralıklarıyla orantılı tiklere dağıt; 1 tikten kısa kalanları atla (hata yayılımı)."""
+    if not frames or total <= 0:
+        return [], []
+    gaps = [max(1, min(abs(frames[k + 1] - f) if k + 1 < len(frames) else 2, 4)) for k, f in enumerate(frames)]
+    scale = total / sum(gaps)
+    keep, ticks, acc = [], [], 0.0
+    for k, (f, gp) in enumerate(zip(frames, gaps)):
+        acc += gp * scale
+        if acc >= 0.999 or k == len(frames) - 1:
+            t = max(1, int(round(acc)))
+            acc -= t
+            keep.append(f)
+            ticks.append(t)
+    # toplamı tam tuttur
+    diff = total - sum(ticks)
+    if ticks:
+        ticks[-1] = max(1, ticks[-1] + diff)
+    return keep, ticks
+
+
+def retime(idx, active, startup, hold, total):
+    if active is None:
+        return _spread(idx, total)
+    a = idx.index(active)
+    s_idx, s_t = _spread(idx[:a], startup)
+    r_idx, r_t = _spread(idx[a + 1:], total - startup - hold)
+    return s_idx + [active] + r_idx, s_t + [hold] + r_t
+
+
 LOOPS = {
     # ad: (video, aralık, periyot aralığı, kök hareket)
     'bekle': ('v1', (4, 112), (28, 64), False),
-    'yuru_ileri': ('v1', (128, 232), (14, 40), True),
-    'yuru_geri': ('v1', (250, 352), (14, 40), True),
+    # hızlı yürüyüş videosu (v4): gerçek hızın 2 katı, ayak kaymadan
+    'yuru_ileri': ('v4', (34, 108), (18, 50), True),
+    'yuru_geri': ('v4', (130, 232), (18, 50), True),
 }
 
 
@@ -256,15 +302,17 @@ def main():
             anims[name]['cycle_dx'] = round((hip_j - META[v]['frames'][i]['hip']) * scale[v], 1)
     for name, (v, idx, speed, loop, active, hold, root) in MOVES.items():
         idx = [i for i in idx if META[v]['frames'][i]]
-        ticks = []
-        acc = 0.0
-        for k, i in enumerate(idx):
-            gap = (idx[k + 1] - i) if k + 1 < len(idx) else 2
-            gap = min(gap, 3)
-            acc += gap * 2.5 / speed
-            t = max(1, int(round(acc)))
-            acc -= t
-            ticks.append(hold.get(i, t))
+        if name in TIMING:
+            idx, ticks = retime(idx, active, *TIMING[name])
+        else:
+            ticks = []
+            acc = 0.0
+            for k, i in enumerate(idx):
+                gap = (idx[k + 1] - i) if k + 1 < len(idx) else 2
+                acc += min(gap, 3) * 2.5 / speed
+                t = max(1, int(round(acc)))
+                acc -= t
+                ticks.append(hold.get(i, t))
         add_anim(name, v, idx, ticks, loop, active, root)
 
     # sayfalara yerleştir (raf paketleme)

@@ -125,23 +125,7 @@
    "h": 85
   }
  ],
- "glow": [
-  {
-   "img": "isik_0.png",
-   "par": 0.75,
-   "phase": 0.0
-  },
-  {
-   "img": "isik_1.png",
-   "par": 0.75,
-   "phase": 2.1
-  },
-  {
-   "img": "isik_2.png",
-   "par": 0.75,
-   "phase": 4.2
-  }
- ],
+ "glow": [],
  "fires": [
   {
    "x": 286,
@@ -156,60 +140,111 @@
    "s": 1.0
   }
  ],
+ "ortaStates": [
+  "sahne_orta_0.png",
+  "sahne_orta_1.png",
+  "sahne_orta_2.png",
+  "sahne_orta_3.png"
+ ],
  "crowd": [
   {
-   "img": "seyirci_0.png",
-   "x": 270,
-   "y": 818,
+   "img": "seyirci_0a.png",
+   "x": 70,
+   "y": 838,
    "flip": false,
-   "w": 55,
-   "h": 150,
+   "w": 126,
+   "h": 340,
    "ph": 0.0
   },
   {
-   "img": "seyirci_1.png",
-   "x": 345,
-   "y": 818,
+   "img": "seyirci_1b.png",
+   "x": 185,
+   "y": 838,
    "flip": false,
-   "w": 64,
-   "h": 146,
+   "w": 135,
+   "h": 307,
    "ph": 1.37
   },
   {
-   "img": "seyirci_3.png",
-   "x": 425,
-   "y": 818,
+   "img": "seyirci_3a.png",
+   "x": 300,
+   "y": 838,
    "flip": false,
-   "w": 43,
-   "h": 118,
+   "w": 90,
+   "h": 250,
    "ph": 2.74
   },
   {
-   "img": "seyirci_2.png",
-   "x": 1870,
-   "y": 818,
-   "flip": true,
-   "w": 59,
-   "h": 156,
+   "img": "seyirci_5b.png",
+   "x": 395,
+   "y": 838,
+   "flip": false,
+   "w": 131,
+   "h": 331,
    "ph": 4.11
   },
   {
-   "img": "seyirci_4.png",
-   "x": 1955,
-   "y": 818,
-   "flip": true,
-   "w": 64,
-   "h": 144,
+   "img": "seyirci_4a.png",
+   "x": 820,
+   "y": 838,
+   "flip": false,
+   "w": 143,
+   "h": 322,
    "ph": 5.48
   },
   {
-   "img": "seyirci_5.png",
-   "x": 2045,
-   "y": 818,
+   "img": "seyirci_2b.png",
+   "x": 1545,
+   "y": 838,
    "flip": true,
-   "w": 63,
-   "h": 158,
+   "w": 123,
+   "h": 327,
    "ph": 6.85
+  },
+  {
+   "img": "seyirci_1a.png",
+   "x": 1880,
+   "y": 838,
+   "flip": true,
+   "w": 145,
+   "h": 330,
+   "ph": 8.22
+  },
+  {
+   "img": "seyirci_2a.png",
+   "x": 1990,
+   "y": 838,
+   "flip": true,
+   "w": 132,
+   "h": 352,
+   "ph": 9.59
+  },
+  {
+   "img": "seyirci_3b.png",
+   "x": 2110,
+   "y": 838,
+   "flip": true,
+   "w": 84,
+   "h": 232,
+   "ph": 10.96
+  },
+  {
+   "img": "seyirci_5a.png",
+   "x": 2200,
+   "y": 838,
+   "flip": true,
+   "w": 141,
+   "h": 356,
+   "ph": 12.33
+  },
+  {
+   "img": "seyirci_0b.png",
+   "x": 2300,
+   "y": 838,
+   "flip": true,
+   "w": 117,
+   "h": 316,
+   "ph": 13.7
   }
  ]
 }

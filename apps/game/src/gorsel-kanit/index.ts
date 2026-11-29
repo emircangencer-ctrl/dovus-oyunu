@@ -32,6 +32,8 @@ const ATTACKS: Record<string, Attack> = {
   KeyL: { anim: 'ozel', heavy: true, special: true, react: 'darbe_govde' },
 };
 const WALKS = new Set(['yuru_ileri', 'yuru_geri']);
+/** kalça kayması dünyaya aktarılan hareketler (ayak kaymaz) */
+const ROOT = new Set(['yuru_ileri', 'yuru_geri', 'atil']);
 const HURT = new Set(['darbe', 'darbe_hafif', 'darbe_govde']);
 const WARM = ['#fffdf2', '#ffd75a', '#ff8a2a'];
 const BLUE = ['#ffffff', '#bfe8ff', '#5aa8ff'];
@@ -73,17 +75,17 @@ export async function startShowcase(canvas: HTMLCanvasElement, _ui: HTMLElement)
   const overlay = document.createElement('div');
   overlay.className = 'kanit-katman';
   overlay.innerHTML = `<div class="kanit-bilgi" data-kanit-bilgi></div>
-    <div class="kanit-yardim">← → yürü · U hafif yumruk · I ağır yumruk · K ağır tekme · L özel hareket · 1 2 3 boy · P renk · G çizim (HD / piksel)</div>`;
+    <div class="kanit-yardim">← → yürü · →→ atıl · U hafif yumruk · I ağır yumruk · K ağır tekme · L özel hareket · 1 2 3 boy · P renk · G çizim (HD / piksel)</div>`;
   document.body.appendChild(overlay);
   fit(canvas, overlay);
   window.addEventListener('resize', () => fit(canvas, overlay));
   const info = overlay.querySelector<HTMLElement>('[data-kanit-bilgi]');
 
-  const ctx = canvas.getContext('2d');
+  const ctx = canvas.getContext('2d', { alpha: false });
   if (!ctx) throw new Error('2D bağlam yok');
   const g: CanvasRenderingContext2D = ctx;
 
-  const [stage, fs] = await Promise.all([loadStage(), loadFighter()]);
+  const [stage, fs] = await Promise.all([loadStage(), loadFighter(['kizil'])]);
   const fighters: FighterSet = fs;
   const meta = fighters.meta;
   const floorY = stage.meta.floorY;
@@ -101,6 +103,8 @@ export async function startShowcase(canvas: HTMLCanvasElement, _ui: HTMLElement)
   let flash = 0;
   let frame = 0;
   let hits = 0;
+  let lastFwdTap = -100;
+  let dashing = false;
 
   const keys = new Set<string>();
   const pressed = new Set<string>();
@@ -139,7 +143,7 @@ export async function startShowcase(canvas: HTMLCanvasElement, _ui: HTMLElement)
       if (WALKS.has(f.anim)) f.x += ((a.cycle_dx ?? 0) - prev.hx) * k() * f.dir;
       return false;
     }
-    if (WALKS.has(f.anim)) f.x += (stepOf(f).hx - prev.hx) * k() * f.dir;
+    if (ROOT.has(f.anim)) f.x += (stepOf(f).hx - prev.hx) * k() * f.dir;
     return false;
   }
 
@@ -154,7 +158,7 @@ export async function startShowcase(canvas: HTMLCanvasElement, _ui: HTMLElement)
       life: atk.heavy ? 9 : 7,
     });
     burst(effects, hx, hy, atk.heavy ? 14 : 7, frame + hits, cols);
-    hitstop = atk.heavy ? 11 : 7;
+    hitstop = atk.heavy ? 9 : 6;
     shake = Math.max(shake, atk.heavy ? 10 : 4);
     setAnim(p2, atk.react, true);
     p2.push = atk.heavy ? 42 : 24;
@@ -172,6 +176,7 @@ export async function startShowcase(canvas: HTMLCanvasElement, _ui: HTMLElement)
       const next = (c: string) => must(colors[(colors.indexOf(c) + 1) % colors.length], 'renk');
       p1.color = next(p1.color);
       if (p2.color === p1.color) p2.color = next(p2.color);
+      fighters.keep([p1.color, p2.color]);
     }
     if (hitstop > 0) {
       hitstop--;
@@ -184,10 +189,20 @@ export async function startShowcase(canvas: HTMLCanvasElement, _ui: HTMLElement)
         p1.attack = atk;
         setAnim(p1, atk.anim, true);
         if (atk.special) flash = 4;
+        dashing = false;
         break;
       }
     }
-    if (!p1.attack) {
+    // ileri yöne iki kez hızlıca basınca atılma
+    const fwdCode = p1.dir > 0 ? ['ArrowRight', 'KeyD'] : ['ArrowLeft', 'KeyA'];
+    if (!p1.attack && !dashing && fwdCode.some((c) => pressed.has(c))) {
+      if (frame - lastFwdTap < 14) {
+        dashing = true;
+        setAnim(p1, 'atil', true);
+      }
+      lastFwdTap = frame;
+    }
+    if (!p1.attack && !dashing) {
       const fwd = keys.has('ArrowRight') || keys.has('KeyD');
       const back = keys.has('ArrowLeft') || keys.has('KeyA');
       if (fwd && !back) setAnim(p1, p1.dir > 0 ? 'yuru_ileri' : 'yuru_geri');
@@ -195,6 +210,10 @@ export async function startShowcase(canvas: HTMLCanvasElement, _ui: HTMLElement)
       else setAnim(p1, 'bekle');
     }
     const done = advance(p1);
+    if (dashing && done) {
+      dashing = false;
+      setAnim(p1, 'bekle');
+    }
     if (p1.attack) {
       const atk = p1.attack;
       const a = animOf(p1);
@@ -246,6 +265,22 @@ export async function startShowcase(canvas: HTMLCanvasElement, _ui: HTMLElement)
     pressed.clear();
   }
 
+  // dövüşçü gölgesi: bir kez çizilir, her karede hazır resim olarak kullanılır
+  const shadow = document.createElement('canvas');
+  shadow.width = 300;
+  shadow.height = 300;
+  {
+    const sg = shadow.getContext('2d');
+    if (sg) {
+      const gr = sg.createRadialGradient(150, 150, 4, 150, 150, 150);
+      gr.addColorStop(0, 'rgba(40,14,28,0.62)');
+      gr.addColorStop(0.6, 'rgba(40,14,28,0.35)');
+      gr.addColorStop(1, 'rgba(40,14,28,0)');
+      sg.fillStyle = gr;
+      sg.fillRect(0, 0, 300, 300);
+    }
+  }
+
   // piksel kipi için ara tuval (dövüşçüyü 1/3 çözünürlükte çizip keskin büyütür)
   const pix = document.createElement('canvas');
   const pg = pix.getContext('2d');
@@ -259,14 +294,7 @@ export async function startShowcase(canvas: HTMLCanvasElement, _ui: HTMLElement)
     const y = floorY + oy;
     // yumuşak gölge (kalçanın altında)
     const sw = 150 * kk;
-    const grd = g.createRadialGradient(x, y, 4, x, y, sw);
-    grd.addColorStop(0, 'rgba(40,14,28,0.62)');
-    grd.addColorStop(0.6, 'rgba(40,14,28,0.35)');
-    grd.addColorStop(1, 'rgba(40,14,28,0)');
-    g.fillStyle = grd;
-    g.beginPath();
-    g.ellipse(x, y, sw, 24 * kk, 0, 0, Math.PI * 2);
-    g.fill();
+    g.drawImage(shadow, x - sw, y - 24 * kk, sw * 2, 48 * kk);
     const dx = (st.ox - st.hx) * kk;
     const dy = st.oy * kk;
     const dw = fr.w * kk;
@@ -276,14 +304,18 @@ export async function startShowcase(canvas: HTMLCanvasElement, _ui: HTMLElement)
     if (f.dir < 0) g.scale(-1, 1);
     if (pixelMode && pg) {
       const P = stage.meta.grid;
-      pix.width = Math.ceil(dw / P);
-      pix.height = Math.ceil(dh / P);
+      const pw = Math.ceil(dw / P);
+      const ph = Math.ceil(dh / P);
+      if (pix.width < pw || pix.height < ph) {
+        pix.width = Math.max(pix.width, pw, 256);
+        pix.height = Math.max(pix.height, ph, 256);
+      }
       pg.imageSmoothingEnabled = true;
       pg.imageSmoothingQuality = 'high';
-      pg.clearRect(0, 0, pix.width, pix.height);
-      pg.drawImage(sheet, fr.x, fr.y, fr.w, fr.h, 0, 0, pix.width, pix.height);
+      pg.clearRect(0, 0, pw, ph);
+      pg.drawImage(sheet, fr.x, fr.y, fr.w, fr.h, 0, 0, pw, ph);
       g.imageSmoothingEnabled = false;
-      g.drawImage(pix, Math.round(dx), Math.round(dy), pix.width * P, pix.height * P);
+      g.drawImage(pix, 0, 0, pw, ph, Math.round(dx), Math.round(dy), pw * P, ph * P);
     } else {
       g.imageSmoothingEnabled = true;
       g.imageSmoothingQuality = 'high';
@@ -357,6 +389,16 @@ export async function startShowcase(canvas: HTMLCanvasElement, _ui: HTMLElement)
     },
     get x() {
       return [Math.round(p1.x), Math.round(p2.x)];
+    },
+    /** n kare çiz, ekran kartını bekleyerek ortalama kare süresi (ms) */
+    bench(n: number) {
+      const t0 = performance.now();
+      for (let i = 0; i < n; i++) {
+        update();
+        draw();
+        g.getImageData(0, 0, 1, 1);
+      }
+      return (performance.now() - t0) / n;
     },
   };
   requestAnimationFrame(loop);

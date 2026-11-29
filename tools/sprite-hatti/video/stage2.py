@@ -175,14 +175,26 @@ def main():
     groups = [np.zeros(warm.shape, np.uint8) for _ in range(3)]
     for k in range(1, n):
         groups[rnd.randrange(3)][(lab == k) & (warm8 > 0)] = 1
-    for gi, gm in enumerate(groups):
-        glow = cv2.GaussianBlur(cv2.dilate(gm, np.ones((G * 2 + 1, G * 2 + 1), np.uint8)).astype(np.float32), (0, 0), G * 2)
-        glow = np.clip(glow * 1.6, 0, 1)
-        img = np.zeros((SH, STAGE_W, 4), np.uint8)
-        img[..., 0], img[..., 1], img[..., 2] = 255, 170, 70
-        img[..., 3] = (glow * 200).astype(np.uint8)
-        Image.fromarray(img, 'RGBA').save(f'{OUT}/isik_{gi}.png', optimize=True)
-        meta['glow'].append({'img': f'isik_{gi}.png', 'par': PAR['orta'], 'phase': gi * 2.1})
+    # titreme önceden pişirilir: 4 hazır ışık durumu (oyunda yalnızca resim değişir, ek çizim yok)
+    glows = []
+    for gm in groups:
+        gl = cv2.GaussianBlur(cv2.dilate(gm, np.ones((G * 2 + 1, G * 2 + 1), np.uint8)).astype(np.float32), (0, 0), G * 2)
+        glows.append(np.clip(gl * 1.6, 0, 1))
+    STATES = [(0.75, 0.45, 0.2), (0.45, 0.2, 0.75), (0.2, 0.75, 0.45), (0.65, 0.6, 0.55)]
+    base_rgb = op[..., :3].astype(np.float32) / 255.0
+    warmc = np.array([1.0, 0.67, 0.27], np.float32)
+    meta['ortaStates'] = []
+    for si, st in enumerate(STATES):
+        add = sum(gl * w for gl, w in zip(glows, st)) * 0.55
+        # ışığı piksel ızgarasına oturt (blok ortalaması), sonra keskin büyüt
+        gh, gw = SH // G, STAGE_W // G
+        add_s = cv2.resize(add, (gw, gh), interpolation=cv2.INTER_AREA)
+        add_s = np.round(add_s * 6) / 6
+        add = cv2.resize(add_s, (STAGE_W, SH), interpolation=cv2.INTER_NEAREST)[:SH, :STAGE_W]
+        rgb = np.clip(base_rgb + add[..., None] * warmc, 0, 1)
+        out = np.dstack([(rgb * 255).astype(np.uint8), op[..., 3].astype(np.uint8)])
+        Image.fromarray(out, 'RGBA').save(f'{OUT}/sahne_orta_{si}.png', optimize=True)
+        meta['ortaStates'].append(f'sahne_orta_{si}.png')
 
     # mangal alevleri: kâsenin üst ortası (yerel görselde elle ölçüldü)
     LAMP = {'mangal_sol': (60, 118), 'mangal_sag': (255, 125)}
