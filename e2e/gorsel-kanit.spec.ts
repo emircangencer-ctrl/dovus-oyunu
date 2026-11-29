@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 
-// Görsel kanıt denemesi: sayfa açılır, varlıklar yüklenir, vuruş isabet eder, boy seçenekleri değişir.
-test('görsel kanıt sayfası çalışır: yürüme, vuruş, boy ve renk seçenekleri', async ({ page }) => {
+// Görsel kanıt denemesi: sayfa açılır, varlıklar yüklenir, vuruş isabet eder, boy/renk/çizim seçenekleri değişir.
+test('görsel kanıt sayfası çalışır: yürüme, vuruş, boy, renk ve çizim seçenekleri', async ({ page }) => {
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(e.message));
   page.on('console', (m) => {
@@ -11,23 +11,26 @@ test('görsel kanıt sayfası çalışır: yürüme, vuruş, boy ve renk seçene
   await page.waitForFunction(() => (window as unknown as { __kanit?: unknown }).__kanit !== undefined, null, {
     timeout: 15000,
   });
-  const read = () => page.evaluate(() => (window as unknown as { __kanit: { hits: number; size: string } }).__kanit);
-  expect((await read()).size).toBe('xiii');
+  type K = { hits: number; size: string; anim: string; pixel: boolean };
+  const read = () => page.evaluate(() => (window as unknown as { __kanit: K }).__kanit);
+  expect((await read()).size).toBe('buyuk');
   await page.keyboard.down('ArrowRight');
-  await page.waitForTimeout(1200);
+  await page.waitForTimeout(300);
+  expect((await read()).anim).toBe('yuru_ileri');
+  await page.waitForTimeout(2500);
   await page.keyboard.up('ArrowRight');
   await page.keyboard.press('KeyU');
-  await page.waitForTimeout(500);
+  await page.waitForTimeout(700);
   expect((await read()).hits).toBeGreaterThan(0);
-  await page.keyboard.press('KeyI');
-  await page.waitForTimeout(900);
-  await page.keyboard.press('Digit3');
-  await page.waitForTimeout(100);
-  expect((await read()).size).toBe('buyuk');
+  await page.keyboard.press('KeyL');
+  await page.waitForTimeout(2500);
+  expect((await read()).hits).toBeGreaterThan(1);
   await page.keyboard.press('Digit1');
   await page.keyboard.press('KeyP');
-  await page.waitForTimeout(100);
+  await page.keyboard.press('KeyG');
+  await page.waitForTimeout(150);
   expect((await read()).size).toBe('kucuk');
+  expect((await read()).pixel).toBe(true);
   await expect(page.locator('[data-kanit-bilgi]')).toContainText('KÜÇÜK');
   expect(errors).toEqual([]);
 });

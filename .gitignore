@@ -13,3 +13,7 @@ blob-report/
 tmp-shot/
 tools/sprite-hatti/cikti/
 tools/sprite-hatti/__pycache__/
+tools/sprite-hatti/video/src/
+tools/sprite-hatti/video/out/
+tools/sprite-hatti/video/sprite/
+tools/sprite-hatti/video/sahne_g*/

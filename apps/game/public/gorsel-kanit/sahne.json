@@ -1,1 +1,215 @@
-{"floorY": 960, "stageW": 2880, "layers": [{"img": "sahne_gok.png", "par": 0.08}, {"img": "sahne_far.png", "par": 0.22}, {"img": "sahne_mid.png", "par": 0.5}, {"img": "sahne_near.png", "par": 1.0}], "balloons": {"72": ["balon_kirmizi_72.png", "balon_mavi_72.png", "balon_yesil_72.png"], "44": ["balon_kirmizi_44.png", "balon_mavi_44.png", "balon_yesil_44.png"], "26": ["balon_kirmizi_26.png", "balon_mavi_26.png", "balon_yesil_26.png"]}, "clouds": ["bulut_0.png", "bulut_1.png", "bulut_2.png"]}
+{
+ "floorY": 950,
+ "stageW": 2400,
+ "grid": 3,
+ "layers": [
+  {
+   "img": "sahne_manzara.png",
+   "par": 0.4,
+   "w": 2400
+  },
+  {
+   "img": "sahne_orta.png",
+   "par": 0.75,
+   "w": 2400
+  },
+  {
+   "img": "sahne_zemin.png",
+   "par": 1.0,
+   "w": 2400
+  }
+ ],
+ "balloons": [
+  {
+   "img": "balon_0.png",
+   "x": 313,
+   "y": -74,
+   "par": 0.252,
+   "w": 59,
+   "h": 86
+  },
+  {
+   "img": "balon_1.png",
+   "x": 571,
+   "y": -188,
+   "par": 0.419,
+   "w": 172,
+   "h": 227
+  },
+  {
+   "img": "balon_2.png",
+   "x": 543,
+   "y": 37,
+   "par": 0.252,
+   "w": 57,
+   "h": 86
+  },
+  {
+   "img": "balon_3.png",
+   "x": 800,
+   "y": 10,
+   "par": 0.251,
+   "w": 59,
+   "h": 85
+  },
+  {
+   "img": "balon_4.png",
+   "x": 942,
+   "y": -47,
+   "par": 0.353,
+   "w": 145,
+   "h": 171
+  },
+  {
+   "img": "balon_5.png",
+   "x": 1171,
+   "y": 66,
+   "par": 0.252,
+   "w": 57,
+   "h": 86
+  },
+  {
+   "img": "balon_6.png",
+   "x": 1285,
+   "y": -47,
+   "par": 0.252,
+   "w": 59,
+   "h": 86
+  },
+  {
+   "img": "balon_7.png",
+   "x": 1457,
+   "y": -19,
+   "par": 0.252,
+   "w": 57,
+   "h": 86
+  },
+  {
+   "img": "balon_8.png",
+   "x": 1628,
+   "y": 66,
+   "par": 0.252,
+   "w": 59,
+   "h": 86
+  },
+  {
+   "img": "balon_9.png",
+   "x": 1771,
+   "y": -103,
+   "par": 0.318,
+   "w": 86,
+   "h": 142
+  },
+  {
+   "img": "balon_10.png",
+   "x": 1885,
+   "y": 10,
+   "par": 0.251,
+   "w": 59,
+   "h": 85
+  },
+  {
+   "img": "balon_11.png",
+   "x": 1913,
+   "y": -271,
+   "par": 0.551,
+   "w": 258,
+   "h": 339
+  },
+  {
+   "img": "balon_12.png",
+   "x": 2142,
+   "y": 10,
+   "par": 0.251,
+   "w": 88,
+   "h": 85
+  }
+ ],
+ "glow": [
+  {
+   "img": "isik_0.png",
+   "par": 0.75,
+   "phase": 0.0
+  },
+  {
+   "img": "isik_1.png",
+   "par": 0.75,
+   "phase": 2.1
+  },
+  {
+   "img": "isik_2.png",
+   "par": 0.75,
+   "phase": 4.2
+  }
+ ],
+ "fires": [
+  {
+   "x": 286,
+   "y": 517,
+   "par": 0.75,
+   "s": 1.0
+  },
+  {
+   "x": 2108,
+   "y": 527,
+   "par": 0.75,
+   "s": 1.0
+  }
+ ],
+ "crowd": [
+  {
+   "img": "seyirci_0.png",
+   "x": 270,
+   "y": 818,
+   "flip": false,
+   "w": 55,
+   "h": 150,
+   "ph": 0.0
+  },
+  {
+   "img": "seyirci_1.png",
+   "x": 345,
+   "y": 818,
+   "flip": false,
+   "w": 64,
+   "h": 146,
+   "ph": 1.37
+  },
+  {
+   "img": "seyirci_3.png",
+   "x": 425,
+   "y": 818,
+   "flip": false,
+   "w": 43,
+   "h": 118,
+   "ph": 2.74
+  },
+  {
+   "img": "seyirci_2.png",
+   "x": 1870,
+   "y": 818,
+   "flip": true,
+   "w": 59,
+   "h": 156,
+   "ph": 4.11
+  },
+  {
+   "img": "seyirci_4.png",
+   "x": 1955,
+   "y": 818,
+   "flip": true,
+   "w": 64,
+   "h": 144,
+   "ph": 5.48
+  },
+  {
+   "img": "seyirci_5.png",
+   "x": 2045,
+   "y": 818,
+   "flip": true,
+   "w": 63,
+   "h": 158,
+   "ph": 6.85
+  }
+ ]
+}

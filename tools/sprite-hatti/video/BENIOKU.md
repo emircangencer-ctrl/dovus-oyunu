@@ -1,0 +1,32 @@
+# Video → sprite hattı (güncel yol, 29 Kasım 2026)
+
+Dövüşçü: Emir'in Canva'daki pehlivan görseli → Canva yapay zeka videoları (yeşil fon, sabit kamera) → kare kare
+kesme → HD sprite sayfaları. Sahne: Emir'in Canva'daki Kapadokya arenası → katmanlar → HD piksel art + canlandırma.
+
+## Kaynaklar (Canva hesabında)
+
+- Pehlivan kavram görseli: `MAHcSP0vIOw`; yeşil fon duruş karesi: `MAHcS2UA0eg`
+- Hareket videoları: `VAHcS4ge50w` (bekle/yürü, v1), `VAHcS78MAb8` (yumruk/tekme, v2b), `VAHcS4fMbVY` (özel/darbe, v3b)
+- Arena tasarımı: `DAHb3Oqab4g` 1. sayfa (katman kimlikleri `layout.json` içinde)
+- Seyirciler: `MAHcTesfy_s`
+
+`src/` klasörüne konacaklar: `v1.mp4 v2b.mp4 v3b.mp4`, `katman/<MediaId>.png`, `arena_composite.png`, `seyirci.png`.
+
+## Adımlar
+
+```
+python3 extract2.py v1            # karakteri kare kare kes → out/v1
+python3 extract2.py v2b 800       # 800: sağdaki yapay zeka hayaletini fon say
+python3 extract2.py v3b
+python3 build_sprites.py          # → sprite/ (pehlivan.json, pehlivan_N.webp, pehlivan_maske_N.webp)
+python3 stage2.py 3 sahne_g3      # → sahne katmanları, ışık, balon, alev (3 px piksel ızgarası)
+python3 crowd.py                  # → seyirci sprite'ları
+cp sprite/* sahne_g3/* ../../../apps/game/public/gorsel-kanit/
+```
+`build_sprites.py` içindeki `MOVES` hangi video karesinin hangi harekete gireceğini ve hızını belirler.
+Kıspet rengi oyunda maske ile boyanır (siyah / kızıl / lacivert).
+
+## Bilinen sınırlar
+
+- Yapay zeka videoları bazen ikinci bir figür ekliyor; `extract2.py` bunu ayıklıyor, yine de yeni videoda kontrol et.
+- Bu hatla her yeni hareket için Canva'da yeni video gerekir (aylık yapay zeka hakkı).

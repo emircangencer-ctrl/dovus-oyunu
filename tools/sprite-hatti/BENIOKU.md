@@ -1,3 +1,8 @@
+# Sprite hattı
+
+**Güncel yol: `video/` klasörü (Canva videosundan HD sprite + HD piksel art sahne).** Aşağıdaki 3D (Meshy + Mixamo)
+ve eski piksel hatları başvuru için duruyor; Emir 29 Kasım 2026'da 3D sonucunu yeterli bulmadı.
+
 # HD sprite hattı (güncel yol)
 
 Canva konsept görselinden 3D model → hareket yakalama animasyonları → HD çizgi film render → oyun sayfaları.
