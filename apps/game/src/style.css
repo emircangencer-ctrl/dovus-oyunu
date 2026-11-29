@@ -570,7 +570,6 @@ body {
 /* Görsel kanıt denemesi (/gorsel-kanit) */
 .kanit-katman {
   position: fixed;
-  inset: 0;
   pointer-events: none;
   z-index: 5;
   font-family: system-ui, "Segoe UI", Roboto, sans-serif;
@@ -584,8 +583,9 @@ body {
   padding: 4px 14px;
   background: rgb(16 10 24 / 0.72);
   color: #fff3dc;
-  font-size: clamp(12px, 1.6vw, 22px);
-  white-space: nowrap;
+  max-width: 94%;
+  width: max-content;
+  text-align: center;
   border-radius: 6px;
 }
 .kanit-bilgi {

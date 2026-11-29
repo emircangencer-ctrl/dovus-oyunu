@@ -50,27 +50,30 @@ function must<T>(v: T | undefined, what: string): T {
   return v;
 }
 
-function fit(canvas: HTMLCanvasElement): void {
+/** Tuvali pencereye sığdır; yazı katmanı da tuvalin tam üstünde dursun (dar pencerede taşmasın). */
+function fit(canvas: HTMLCanvasElement, overlay: HTMLElement): void {
   const s = Math.min(window.innerWidth / SW, window.innerHeight / SH);
-  canvas.style.width = `${Math.floor(SW * s)}px`;
-  canvas.style.height = `${Math.floor(SH * s)}px`;
-  canvas.style.position = 'fixed';
-  canvas.style.left = `${Math.floor((window.innerWidth - SW * s) / 2)}px`;
-  canvas.style.top = `${Math.floor((window.innerHeight - SH * s) / 2)}px`;
-  canvas.style.imageRendering = 'auto';
+  const box = {
+    width: `${Math.floor(SW * s)}px`,
+    height: `${Math.floor(SH * s)}px`,
+    left: `${Math.floor((window.innerWidth - SW * s) / 2)}px`,
+    top: `${Math.floor((window.innerHeight - SH * s) / 2)}px`,
+  };
+  Object.assign(canvas.style, box, { position: 'fixed', imageRendering: 'auto' });
+  Object.assign(overlay.style, box, { fontSize: `${Math.max(10, Math.round(22 * s))}px` });
 }
 
 export async function startShowcase(canvas: HTMLCanvasElement, _ui: HTMLElement): Promise<void> {
   document.body.dataset.ekran = 'gorsel-kanit';
   canvas.width = SW;
   canvas.height = SH;
-  fit(canvas);
-  window.addEventListener('resize', () => fit(canvas));
   const overlay = document.createElement('div');
   overlay.className = 'kanit-katman';
   overlay.innerHTML = `<div class="kanit-bilgi" data-kanit-bilgi></div>
     <div class="kanit-yardim">← → yürü · U hafif yumruk · K ağır tekme · I özel hareket · 1 2 3 karakter boyu · P renk seçeneği</div>`;
   document.body.appendChild(overlay);
+  fit(canvas, overlay);
+  window.addEventListener('resize', () => fit(canvas, overlay));
   const info = overlay.querySelector<HTMLElement>('[data-kanit-bilgi]');
 
   const ctx = canvas.getContext('2d');
