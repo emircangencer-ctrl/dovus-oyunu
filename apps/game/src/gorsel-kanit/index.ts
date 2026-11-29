@@ -358,15 +358,29 @@ export async function startShowcase(canvas: HTMLCanvasElement, _ui: HTMLElement)
       g.fillStyle = `rgba(255,248,220,${flash / 14})`;
       g.fillRect(0, 0, SW, SH);
     }
-    if (info)
-      info.textContent = `${SIZE_LABEL[size]} · ${COLOR_LABEL[p1.color] ?? p1.color} · Çizim: ${pixelMode ? 'HD piksel' : 'HD'}`;
+    // yazı yalnızca değişince güncellenir (her karede sayfa yeniden dizilmesin)
+    const text = `${SIZE_LABEL[size]} · ${COLOR_LABEL[p1.color] ?? p1.color} · Çizim: ${pixelMode ? 'HD piksel' : 'HD'} · ${fpsShown} FPS`;
+    if (info && text !== infoText) {
+      info.textContent = text;
+      infoText = text;
+    }
   }
 
   let acc = 0;
   let last = performance.now();
+  let infoText = '';
+  let fpsShown = 60;
+  let fpsFrames = 0;
+  let fpsT0 = last;
   const loop = (now: number) => {
     acc += Math.min(250, now - last);
     last = now;
+    fpsFrames++;
+    if (now - fpsT0 >= 1000) {
+      fpsShown = Math.round((fpsFrames * 1000) / (now - fpsT0));
+      fpsFrames = 0;
+      fpsT0 = now;
+    }
     while (acc >= 1000 / 60) {
       update();
       acc -= 1000 / 60;
@@ -390,15 +404,8 @@ export async function startShowcase(canvas: HTMLCanvasElement, _ui: HTMLElement)
     get x() {
       return [Math.round(p1.x), Math.round(p2.x)];
     },
-    /** n kare çiz, ekran kartını bekleyerek ortalama kare süresi (ms) */
-    bench(n: number) {
-      const t0 = performance.now();
-      for (let i = 0; i < n; i++) {
-        update();
-        draw();
-        g.getImageData(0, 0, 1, 1);
-      }
-      return (performance.now() - t0) / n;
+    get fps() {
+      return fpsShown;
     },
   };
   requestAnimationFrame(loop);
