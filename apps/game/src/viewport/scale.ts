@@ -34,6 +34,23 @@ export function computeScale(
 }
 
 /**
+ * Tam sayı kat (piksel keskin, 2D tuvalli ölçüm sayfaları için): pencere taban çözünürlükten küçükse oranlı küçültür.
+ */
+export function computeIntegerScale(viewportWidth: number, viewportHeight: number): ScaleResult {
+  const fit = Math.min(viewportWidth / BASE_WIDTH, viewportHeight / BASE_HEIGHT);
+  const scale = fit >= 1 ? Math.floor(fit) : fit;
+  const width = Math.round(BASE_WIDTH * scale);
+  const height = Math.round(BASE_HEIGHT * scale);
+  return {
+    scale,
+    width,
+    height,
+    offsetX: Math.floor((viewportWidth - width) / 2),
+    offsetY: Math.floor((viewportHeight - height) / 2),
+  };
+}
+
+/**
  * Tuvalin çizim tamponu (cihaz pikseli): görünen alan × kalite katı, en çok 2560×1440. Kalite düşünce yalnızca
  * tampon küçülür; tarayıcı birleştirirken büyütür (ek çizim geçişi yok).
  */

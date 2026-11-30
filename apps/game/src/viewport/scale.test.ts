@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { backingSize, computeScale } from './scale';
+import { backingSize, computeIntegerScale, computeScale } from './scale';
 
 describe('computeScale: pencereyi dolduran en büyük 16:9 alan', () => {
   it('1920×1080: tam ekran, 2 kat', () => {
@@ -35,5 +35,21 @@ describe('backingSize: tuvalin çizim tamponu', () => {
   });
   it('en az 1 piksel', () => {
     expect(backingSize(0, 0, 1)).toEqual({ width: 1, height: 1 });
+  });
+});
+
+describe('computeIntegerScale: ölçüm sayfaları için tam sayı kat (eski davranış)', () => {
+  it('1366×768: 1 kat, ortalı', () => {
+    expect(computeIntegerScale(1366, 768)).toEqual({ scale: 1, width: 960, height: 540, offsetX: 203, offsetY: 114 });
+  });
+  it('1920×1080: 2 kat', () => expect(computeIntegerScale(1920, 1080).scale).toBe(2));
+  it('800×600: tabandan küçükse oranlı küçültür', () => {
+    expect(computeIntegerScale(800, 600)).toEqual({
+      scale: 800 / 960,
+      width: 800,
+      height: 450,
+      offsetX: 0,
+      offsetY: 75,
+    });
   });
 });
