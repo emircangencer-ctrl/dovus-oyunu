@@ -30,6 +30,9 @@ interface Side {
   readonly comboCount: HTMLElement;
   readonly comboDamage: HTMLElement;
   trailPct: number;
+  /** son yazılan ölçekler (değişmedikçe stil dizgisi üretilmez) */
+  fillShown: number;
+  trailShown: number;
   comboShown: number;
   comboLeft: number;
   marksKey: string;
@@ -85,6 +88,8 @@ function side(p: 1 | 2, root: HTMLElement): Side {
     comboCount,
     comboDamage,
     trailPct: 100,
+    fillShown: -1,
+    trailShown: -1,
     comboShown: 0,
     comboLeft: 0,
     marksKey: '',
@@ -119,8 +124,17 @@ export function createHud(stage: HTMLElement): Hud {
     // İz: kombo sürerken bekler, bitince erir; can arttıysa (antrenman) hemen eşitlenir.
     if (pct >= ui.trailPct) ui.trailPct = pct;
     else if (f.combo === 0) ui.trailPct = Math.max(pct, ui.trailPct - TRAIL_MELT);
-    setStyle(ui.fill, 'width', `${pct.toFixed(2)}%`);
-    setStyle(ui.trail, 'width', `${ui.trailPct.toFixed(2)}%`);
+    // genişlik yerine ölçek: sayfa yeniden dizilmez, yalnızca birleştirici çalışır (ekran kartında)
+    const fq = Math.round(pct * 100) / 10000;
+    const tq = Math.round(ui.trailPct * 100) / 10000;
+    if (fq !== ui.fillShown) {
+      ui.fillShown = fq;
+      setStyle(ui.fill, 'transform', `scaleX(${fq})`);
+    }
+    if (tq !== ui.trailShown) {
+      ui.trailShown = tq;
+      setStyle(ui.trail, 'transform', `scaleX(${tq})`);
+    }
     ui.health.classList.toggle('is-low', pct < 25);
     setText(ui.name, name);
 

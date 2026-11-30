@@ -15,6 +15,6 @@ export function setText(node: HTMLElement, text: string): void {
   if (node.textContent !== text) node.textContent = text;
 }
 
-export function setStyle(node: HTMLElement, prop: 'width' | 'left' | 'right', value: string): void {
+export function setStyle(node: HTMLElement, prop: 'width' | 'left' | 'right' | 'transform', value: string): void {
   if (node.style[prop] !== value) node.style[prop] = value;
 }

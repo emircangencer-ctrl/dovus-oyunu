@@ -54,11 +54,11 @@ test('fareyle tıklamak da çalışır: başlığa tıkla, menüde seçeneğe t�
   await expect(page.getByTestId('bildirim')).toHaveText('TURNUVA · YAKINDA');
 });
 
-test('1366×768 pencerede sahne pencerenin içinde ve ortalı', async ({ page }) => {
+test('1366×768 pencerede sahne pencereyi doldurur ve ortalı', async ({ page }) => {
   await page.setViewportSize({ width: 1366, height: 768 });
   await page.goto('/');
   const box = await page.locator('#arayuz').boundingBox();
-  expect(box).toMatchObject({ x: 203, width: 960, height: 540 });
+  expect(box).toMatchObject({ x: 0, y: 0, width: 1365, height: 768 });
   await page.keyboard.press('Enter');
   const last = await page.getByTestId('menu-secenek').last().boundingBox();
   const hints = await page.locator('.alt-serit').boundingBox();

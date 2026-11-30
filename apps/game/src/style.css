@@ -27,7 +27,36 @@ body {
 #oyun {
   position: absolute;
   display: block;
-  image-rendering: pixelated;
+  /* çizim tamponu ekranın kendi çözünürlüğünde; kalite düşünce tarayıcı yumuşak büyütür */
+  image-rendering: auto;
+}
+
+/* can barları ölçekle değişir (yeniden dizilme yok); oyuncu 2'nin barı sağdan dolar */
+.hud .ds-health__fill,
+.hud .ds-health__trail {
+  width: 100%;
+  transform-origin: left center;
+  will-change: transform;
+}
+.hud .ds-health--p2 .ds-health__fill,
+.hud .ds-health--p2 .ds-health__trail {
+  transform-origin: right center;
+}
+
+/* F3 performans göstergesi */
+.perf-gosterge {
+  position: fixed;
+  left: 8px;
+  bottom: 8px;
+  z-index: 50;
+  padding: 4px 8px;
+  font:
+    12px / 1.3 ui-monospace,
+    monospace;
+  color: #e8f6ff;
+  background: rgba(8, 6, 16, 0.78);
+  border-radius: 4px;
+  pointer-events: none;
 }
 
 #arayuz {

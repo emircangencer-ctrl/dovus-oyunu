@@ -7,10 +7,11 @@
  * (60/120/144 Hz) çizilir ve konumlar iki adım arasında yumuşatılır. Vuruş efektleri ayrı, saydam bir
  * 2D katmanda çizilir (yalnızca efekt varken).
  */
+
+import { GlRenderer } from '@dovus/render';
+import { bakeFx, burst, drawEffect, type Effect, stepEffects } from '../sahne/efekt';
+import { glowCanvas, loadStage } from '../sahne/sahne';
 import { type Anim, COLORS, type FighterSet, loadFighter } from './assets';
-import { bakeFx, burst, drawEffect, type Effect, stepEffects } from './effects';
-import { Gl } from './gl';
-import { glowCanvas, loadStage } from './stage';
 
 const SW = 1920;
 const SH = 1080;
@@ -120,9 +121,9 @@ export async function startShowcase(canvas: HTMLCanvasElement, _ui: HTMLElement)
   const info = overlay.querySelector<HTMLElement>('[data-kanit-bilgi]');
   const hook = window as unknown as { __kanit: unknown };
 
-  let gl: Gl;
+  let gl: GlRenderer;
   try {
-    gl = new Gl(glCanvas);
+    gl = new GlRenderer(glCanvas);
   } catch {
     if (info) info.textContent = 'Bu tarayıcıda WebGL2 açık değil; lütfen Chrome veya Edge ile açın.';
     hook.__kanit = { webgl: false };
@@ -132,7 +133,7 @@ export async function startShowcase(canvas: HTMLCanvasElement, _ui: HTMLElement)
   glCanvas.addEventListener('webglcontextlost', (e) => e.preventDefault());
   glCanvas.addEventListener('webglcontextrestored', () => location.reload());
 
-  const [stage, fighters] = await Promise.all([loadStage(gl), loadFighter(gl)]);
+  const [stage, fighters] = await Promise.all([loadStage(gl, '/sahneler/kapadokya/'), loadFighter(gl)]);
   const fs: FighterSet = fighters;
   const meta = fs.meta;
   const floorY = stage.meta.floorY;
@@ -319,7 +320,7 @@ export async function startShowcase(canvas: HTMLCanvasElement, _ui: HTMLElement)
     if (Math.abs(p2.x - p1.x) > maxGap) p1.x = p2.x - maxGap * Math.sign(p2.x - p1.x);
     p1.dir = p2.x >= p1.x ? 1 : -1;
     p2.dir = p1.x >= p2.x ? 1 : -1;
-    if (effects.length) effects.splice(0, effects.length, ...stepEffects(effects));
+    if (effects.length) stepEffects(effects);
     if (shake > 0) shake--;
     if (flash > 0) flash--;
     pressed.clear();
@@ -347,11 +348,10 @@ export async function startShowcase(canvas: HTMLCanvasElement, _ui: HTMLElement)
       const P = stage.meta.grid;
       const pw = Math.min(512, Math.ceil(dw / P));
       const ph = Math.min(512, Math.ceil(dh / P));
-      gl.bindTarget(pixTarget.fb, 512, 512, true);
+      gl.bindTarget(pixTarget, 512, 512, true);
       gl.quad(page, fr.x, fr.y, fr.w, fr.h, 0, 0, pw, ph, { mask, tint });
       gl.bindTarget(null, SW, SH, false);
-      // ara hedef ters yönde saklanır: dikey çevirerek oku
-      gl.quad(pixTarget.tex, 0, 512, pw, -ph, Math.round(left), Math.round(y + dy), pw * P, ph * P, { flip });
+      gl.quad(pixTarget.tex, 0, 0, pw, ph, Math.round(left), Math.round(y + dy), pw * P, ph * P, { flip });
     } else {
       gl.quad(page, fr.x, fr.y, fr.w, fr.h, left, y + dy, dw, dh, { flip, mask, tint });
     }
@@ -366,7 +366,7 @@ export async function startShowcase(canvas: HTMLCanvasElement, _ui: HTMLElement)
     const ox = shake > 0 ? (shake % 2 === 0 ? 6 : -6) : 0;
     const oy = shake > 0 ? (shake % 4 < 2 ? 4 : -2) : 0;
     gl.begin(SW, SH);
-    stage.draw(cam, frame + a, ox, oy);
+    stage.draw(cam, frame + a, 1, ox, oy);
     if (p1.attack) {
       drawFighter(p2, x2, cam, ox, oy);
       drawFighter(p1, x1, cam, ox, oy);
@@ -378,7 +378,7 @@ export async function startShowcase(canvas: HTMLCanvasElement, _ui: HTMLElement)
     for (const e of effects) drawEffect(gl, fxAtlas, e, cam - ox, a);
     gl.image(hud, 0, 0);
     if (flash > 0) gl.rect(0, 0, SW, SH, 1, 0.97, 0.86, flash / 14);
-    gl.flush();
+    gl.end();
   }
 
   let acc = 0;
@@ -446,7 +446,7 @@ export async function startShowcase(canvas: HTMLCanvasElement, _ui: HTMLElement)
         render(0.5);
         gl.finish();
       }
-      return { ms: (performance.now() - t0) / n, calls: gl.calls };
+      return { ms: (performance.now() - t0) / n, calls: gl.stats.calls };
     },
   };
   requestAnimationFrame(loop);

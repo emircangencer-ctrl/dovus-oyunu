@@ -1,7 +1,9 @@
 import './ui/kit.css';
 import './style.css';
 import { createFightScreen } from './dovus/screen';
+import { createDisplay } from './gorunum/display';
 import { createMenuScreen } from './menu/start';
+import { kapadokya } from './sahne/kaynak';
 import { createApp } from './screens/manager';
 
 const canvas = document.querySelector<HTMLCanvasElement>('#oyun');
@@ -16,7 +18,12 @@ if (path === '/hiz-testi') {
   // Görsel kanıt denemesi: 3D destekli piksel dövüşçü + hareketli sahne (geçici sayfa)
   void import('./gorsel-kanit/index').then((m) => m.startShowcase(canvas, ui));
 } else {
-  const app = createApp(canvas, ui, (route, ctx) =>
+  // tek çizici: ekran kartı (WebGL2), olmazsa yedek 2D; ?cizim=2d yedeği zorlar (deneme için)
+  const force2d = new URLSearchParams(location.search).get('cizim') === '2d';
+  const display = createDisplay(canvas, { force2d });
+  // ilk sahne menüdeyken arka planda yüklensin: dövüşe girince bekleme olmasın
+  void kapadokya(display.renderer).catch(() => {});
+  const app = createApp(display, ui, (route, ctx) =>
     route.name === 'menu' ? createMenuScreen(ctx, route.at) : createFightScreen(ctx, route.name),
   );
   app.go({ name: 'menu' });

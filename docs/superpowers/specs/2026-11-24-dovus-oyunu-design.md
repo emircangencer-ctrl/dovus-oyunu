@@ -107,7 +107,7 @@ Oyun, Karakter Stüdyosu ve rakibin tarayıcısı aynı çekirdeği çalıştır
 ### 5.1 Parçalar (tek depo, TypeScript)
 
 - `sim`: saf oyun çekirdeği. Tarayıcı nesnesi, ondalıklı sayı, saat ve dış rastgelelik yok. Girdi: o karede iki oyuncunun tuşları. Çıktı: yeni durum.
-- `render`: PixiJS v8 (WebGL2 varsayılan, WebGPU isteğe bağlı). Durumu okur, asla değiştirmez.
+- `render`: kendi WebGL2 toplu çizicimiz (`@dovus/render`), WebGL2 yoksa Canvas 2D yedek. Durumu okur, asla değiştirmez. *(2026-11-30: PixiJS v8 planı ölçüm sonucu değişti; bkz. `2026-11-30-gpu-onceligi-ve-gorsel-taban-design.md`.)*
 - `input`: klavye ve Gamepad API, tuş atama, girdi tamponu, komut ayırıcı.
 - `net`: rollback ve WebRTC bağlantısı.
 - `ui`: menüler HTML/CSS (Playwright ile test edilir); dövüş içi gösterge (HUD) Pixi ile, ekranın gerçek çözünürlüğünde.
@@ -284,7 +284,7 @@ Sanat yolu Aşama 1 sonunda kilitlenir: Emir prototip savaşçıları görür ve
 
 ### 8.3 Sahneler ve ses
 
-- 2–3 sahne: katmanlı kayan arka planlar (yatayda yaklaşık 1,5 ekran), hareketli öğeler.
+- 2–3 sahne: katmanlı kayan arka planlar (yatayda 1,25 ekran; sanat 2400×1080, zemin çizgisi 950), hareketli öğeler. *(2026-11-30: onaylı Kapadokya sahnesine göre 1,5'ten 1,25'e.)*
 - Ses efektleri: vuruş, blok, özel hareket, menü. Spiker sesi ("Raunt 1… Dövüş!"): öneri, Emir'in kendi sesiyle kaydedilebilir.
 - Müzik: sahne başına giriş + döngü. Kaynak Aşama 5'te seçilir (yapay zekâ müzik araçları veya serbest lisanslı kütüphaneler). Aşama 1'de geçici sesler.
 

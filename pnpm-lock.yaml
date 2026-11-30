@@ -41,6 +41,9 @@ importers:
       '@dovus/fight':
         specifier: workspace:*
         version: link:../../packages/fight
+      '@dovus/render':
+        specifier: workspace:*
+        version: link:../../packages/render
     devDependencies:
       vite:
         specifier: 8.3.8
@@ -59,6 +62,8 @@ importers:
       '@dovus/engine':
         specifier: workspace:*
         version: link:../engine
+
+  packages/render: {}
 
 packages:
 

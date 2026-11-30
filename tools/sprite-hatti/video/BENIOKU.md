@@ -22,8 +22,12 @@ python3 extract2.py v4
 python3 build_sprites.py          # → sprite/ (pehlivan.json, pehlivan_N.webp, pehlivan_maske_N.webp)
 python3 stage2.py 3 sahne_g3      # → sahne katmanları, ışık, balon, alev (3 px piksel ızgarası)
 python3 crowd.py                  # → seyirci sprite'ları
-cp sprite/* sahne_g3/* ../../../apps/game/public/gorsel-kanit/
+cp sprite/* ../../../apps/game/public/gorsel-kanit/
+# sahne: PNG'ler kayıpsız WebP'ye çevrilir (aynı pikseller, ~%60 küçük), sahne.json'daki adlar .webp olur
+python3 -c "from PIL import Image;import glob,os;[Image.open(f).save(f[:-4]+'.webp','WEBP',lossless=True,method=6,exact=True) for f in glob.glob('sahne_g3/*.png')]"
+cp sahne_g3/*.webp ../../../apps/game/public/sahneler/kapadokya/   # sahne.json'u da .webp adlarıyla güncelle
 ```
+Sahne standardı: 2400×1080, zemin çizgisi 950 (oyunun taban pikselinin tam iki katı; `packages/fight/src/stage.ts`).
 `build_sprites.py` içindeki `MOVES` hangi video karesinin hangi harekete gireceğini, `TIMING` ise KOF benzeri
 süreleri (hazırlık / vuruş / toplam tik, 60 tik = 1 sn) belirler.
 Kıspet rengi oyunda maske ile boyanır (siyah / kızıl / lacivert).

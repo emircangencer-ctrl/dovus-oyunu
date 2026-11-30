@@ -2,6 +2,8 @@ import { expect, test } from '@playwright/test';
 
 // Görsel kanıt denemesi: sayfa açılır, varlıklar yüklenir, vuruş isabet eder, boy/renk/çizim seçenekleri değişir.
 test('görsel kanıt sayfası çalışır: yürüme, vuruş, boy, renk ve çizim seçenekleri', async ({ page }) => {
+  // yazılımla çizen test tarayıcısında HD sahne yavaştır
+  test.setTimeout(60_000);
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(e.message));
   page.on('console', (m) => {

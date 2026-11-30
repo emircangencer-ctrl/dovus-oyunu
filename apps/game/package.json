@@ -12,6 +12,7 @@
   },
   "dependencies": {
     "@dovus/engine": "workspace:*",
-    "@dovus/fight": "workspace:*"
+    "@dovus/fight": "workspace:*",
+    "@dovus/render": "workspace:*"
   }
 }

@@ -1,5 +1,5 @@
+import { hex } from '@dovus/render';
 import type { Screen, ScreenCtx } from '../screens/manager';
-import { BASE_HEIGHT, BASE_WIDTH } from '../viewport/scale';
 import { keyToAction, type PadMemory, padStep, readPads } from './input';
 import { INITIAL, type MenuAction, type MenuState, menuAt, step } from './menu-state';
 import { createMenuView } from './view';
@@ -22,7 +22,7 @@ export function createMenuScreen(ctx: ScreenCtx, at?: string): Screen {
     if (launched === 'versus' || launched === 'antrenman') ctx.go({ name: launched });
   }
 
-  clearCanvas(ctx.canvas);
+  ctx.display.still(SKY);
   void showVersion(view.version);
 
   window.addEventListener(
@@ -88,13 +88,8 @@ function lockEscape(): void {
   kb?.lock?.(['Escape']).catch(() => {});
 }
 
-/** Dövüş sahnesi Aşama 1'de bu tuvale çizilecek; şimdilik gece göğü renginde boş. */
-function clearCanvas(el: HTMLCanvasElement): void {
-  const ctx = el.getContext('2d');
-  if (!ctx) return;
-  ctx.fillStyle = '#160c2e';
-  ctx.fillRect(0, 0, BASE_WIDTH, BASE_HEIGHT);
-}
+/** Menülerin arkasındaki tuval: gece göğü (sky-900). */
+const SKY = hex('#160c2e');
 
 type Health = { version: string; branch: string };
 

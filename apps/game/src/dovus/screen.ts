@@ -1,4 +1,5 @@
 import { type FightState, initialState, PHASE, step } from '@dovus/fight';
+import { fxAtlas, kapadokya } from '../sahne/kaynak';
 import type { Screen, ScreenCtx } from '../screens/manager';
 import { el, setText } from '../ui/dom';
 import {
@@ -16,7 +17,7 @@ import {
 import { createHud, type HudNames } from './hud';
 import { type JoinState, joinStart, joinStep, type Mode, type Seat } from './join-state';
 import { type ListAction, type ListMenu, listMenu, listStep } from './list-menu';
-import { drawFight, readFightPalette } from './render';
+import { createFightView, readFightPalette } from './render';
 
 /** Versus ve Antrenman ekranı: katılma → dövüş (60 Hz sabit adım) → duraklatma / maç sonu. */
 
@@ -26,7 +27,8 @@ const MAX_CATCHUP_MS = 250;
 /** Maç bittikten sonra menünün açılması (sim karesi) ve onayın kabulü (çizim karesi) için bekleme: vuruş tuşuna
  *  basmaya devam eden oyuncu yanlışlıkla seçim yapmasın. */
 const END_MENU_AFTER = 90;
-const MENU_ARM_FRAMES = 20;
+/** Menü açıldıktan sonra onayın kabulüne kadar geçen süre (ms): ekranın tazeleme hızından bağımsız. */
+const MENU_ARM_MS = 333;
 
 const PAUSE_ITEMS = ['DEVAM ET', 'BAŞTAN BAŞLA', 'ANA MENÜYE DÖN'] as const;
 /** Katılma ekranında klavyeden "bir tuşa bas": vuruş tuşları ve boşluk. */
@@ -52,9 +54,16 @@ const snapPad = (p: Gamepad): PadLike => ({
 export function createFightScreen(ctx: ScreenCtx, mode: Mode): Screen {
   const off = new AbortController();
   const training = mode === 'antrenman';
-  const canvas = ctx.canvas.getContext('2d');
-  if (!canvas) throw new Error('Tuval çizim bağlamı alınamadı');
-  const palette = readFightPalette();
+  const r = ctx.display.renderer;
+  const view = createFightView(r, readFightPalette(), fxAtlas(r));
+  // sahne menüdeyken yüklenmeye başlamıştır; hazır değilse gelince bağlanır
+  void kapadokya(r)
+    .then((st) => {
+      if (!stopped) view.setStage(st);
+    })
+    .catch(() => {
+      // sahne yüklenemezse düz gökle oynanır
+    });
 
   // ---- Sahne ve görünüm ----
   const stage = el('div', { class: `sahne dovus dovus--${mode}`, 'data-testid': 'dovus' });
@@ -113,9 +122,12 @@ export function createFightScreen(ctx: ScreenCtx, mode: Mode): Screen {
   let phase: Phase = 'katil';
   let seatsState: JoinState = joinStart(mode);
   let sim: FightState = newMatch();
+  /** bir önceki oyun adımı: çizim ikisi arasında ara değerler */
+  let prev: FightState = sim;
   let names: HudNames = { p1: 'OYUNCU 1', p2: 'OYUNCU 2' };
   let menu: ListMenu = listMenu(PAUSE_ITEMS);
-  let menuArmed = 0;
+  /** bu ana kadar menüde onay (Enter/×) kabul edilmez */
+  let menuArmedUntil = 0;
   let pausedBy = 1;
 
   function newMatch(): FightState {
@@ -227,6 +239,7 @@ export function createFightScreen(ctx: ScreenCtx, mode: Mode): Screen {
   function beginFight(): void {
     phase = 'dovus';
     sim = newMatch();
+    prev = sim;
     names = { p1: 'OYUNCU 1', p2: seatsState.p2 === 'kukla' ? 'KUKLA' : 'OYUNCU 2' };
     join.hidden = true;
     hud.root.hidden = false;
@@ -258,7 +271,7 @@ export function createFightScreen(ctx: ScreenCtx, mode: Mode): Screen {
     phase = 'durak';
     pausedBy = who;
     menu = listMenu(PAUSE_ITEMS);
-    menuArmed = MENU_ARM_FRAMES;
+    menuArmedUntil = performance.now() + MENU_ARM_MS;
     setText(pauseUi.note, `Oyuncu ${pausedBy} durdurdu`);
     renderMenu(pauseUi, PAUSE_ITEMS);
     pauseUi.root.hidden = false;
@@ -270,7 +283,7 @@ export function createFightScreen(ctx: ScreenCtx, mode: Mode): Screen {
   function openEnd(): void {
     phase = 'son';
     menu = listMenu(END_ITEMS);
-    menuArmed = MENU_ARM_FRAMES;
+    menuArmedUntil = performance.now() + MENU_ARM_MS;
     setText(endUi.note, '');
     renderMenu(endUi, END_ITEMS);
     endUi.root.hidden = false;
@@ -289,7 +302,7 @@ export function createFightScreen(ctx: ScreenCtx, mode: Mode): Screen {
     if (stopped || (phase !== 'durak' && phase !== 'son')) return;
     const items = phase === 'durak' ? PAUSE_ITEMS : END_ITEMS;
     const isConfirm = a === 'sec' || (typeof a === 'object' && 'tikla' in a);
-    if (isConfirm && menuArmed > 0 && typeof a !== 'object') return;
+    if (isConfirm && performance.now() < menuArmedUntil && typeof a !== 'object') return;
     const r = listStep(menu, a);
     menu = r.menu;
     renderMenu(phase === 'durak' ? pauseUi : endUi, items);
@@ -320,7 +333,6 @@ export function createFightScreen(ctx: ScreenCtx, mode: Mode): Screen {
   function frame(t: number): void {
     readPadsNow();
     const evs = events();
-    if (menuArmed > 0) menuArmed -= 1;
 
     if (phase === 'katil') {
       // Klavyede aynı karede birden çok basış olabilir (hızlı Enter, Enter): her biri sırayla işlenir.
@@ -348,6 +360,7 @@ export function createFightScreen(ctx: ScreenCtx, mode: Mode): Screen {
         if (last !== 0) acc += Math.min(t - last, MAX_CATCHUP_MS);
         const inputs: [number, number] = [bitsOf(seatsState.p1), bitsOf(seatsState.p2)];
         while (acc >= FRAME_MS) {
+          prev = sim;
           sim = step(sim, inputs);
           acc -= FRAME_MS;
         }
@@ -368,12 +381,12 @@ export function createFightScreen(ctx: ScreenCtx, mode: Mode): Screen {
     kbEdges = [];
     kbNav = [];
 
-    if (phase !== 'katil') {
-      drawFight(canvas as CanvasRenderingContext2D, sim, palette, training);
-      hud.update(sim, names);
-    } else {
-      drawFight(canvas as CanvasRenderingContext2D, sim, palette, false);
-    }
+    // çizim: son iki adım arasında ara değerleme (dövüş sürerken), duraklatmada son adım
+    const a = phase === 'dovus' ? Math.min(1, acc / FRAME_MS) : 1;
+    const size = ctx.display.begin(t);
+    view.draw(sim, prev, a, training && phase !== 'katil', size.width, size.height);
+    ctx.display.end();
+    if (phase !== 'katil') hud.update(sim, names);
     raf = requestAnimationFrame(frame);
   }
 
@@ -397,6 +410,7 @@ export function createFightScreen(ctx: ScreenCtx, mode: Mode): Screen {
       stopped = true;
       off.abort();
       cancelAnimationFrame(raf);
+      view.release();
       delete (window as unknown as { __dovus?: unknown }).__dovus;
     },
   };
