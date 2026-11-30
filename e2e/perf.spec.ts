@@ -58,6 +58,11 @@ test('dövüş ekran kartında: az çizim çağrısı, dövüş sırasında doku
   const after = await perf(page);
   expect(errors).toEqual([]);
   expect(after.uploads).toBe(before.uploads);
+  // ölçüm kancası: yalnız çizim işinin kare başına süresi
+  const bench = await page.evaluate(() =>
+    (window as unknown as { __perfBench: (n: number) => { ms: number } }).__perfBench(3),
+  );
+  expect(bench.ms).toBeGreaterThan(0);
   if (after.kind !== 'webgl2') test.skip(true, 'Bu test tarayıcısında WebGL2 yok (yedek çizici)');
   expect(after.calls).toBeLessThanOrEqual(64);
   // tuvalde tek bağlam: WebGL2 varken 2D bağlam açılmamış olmalı

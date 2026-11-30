@@ -56,6 +56,7 @@ export function createFightScreen(ctx: ScreenCtx, mode: Mode): Screen {
   const training = mode === 'antrenman';
   const r = ctx.display.renderer;
   const view = createFightView(r, readFightPalette(), fxAtlas(r));
+  ctx.display.setBenchScene((w, h) => view.draw(sim, prev, 0.5, training, w, h));
   // sahne menüdeyken yüklenmeye başlamıştır; hazır değilse gelince bağlanır
   void kapadokya(r)
     .then((st) => {
@@ -410,6 +411,7 @@ export function createFightScreen(ctx: ScreenCtx, mode: Mode): Screen {
       stopped = true;
       off.abort();
       cancelAnimationFrame(raf);
+      ctx.display.setBenchScene(null);
       view.release();
       delete (window as unknown as { __dovus?: unknown }).__dovus;
     },
