@@ -33,6 +33,8 @@ export class CanvasRenderer implements SpriteRenderer {
   private readonly tints = new Map<string, HTMLCanvasElement>();
   private resW = 1;
   private resH = 1;
+  /** mantıksal koordinat → hedefin gerçek pikseli */
+  private bs = 1;
 
   constructor(readonly canvas: HTMLCanvasElement) {
     const g = canvas.getContext('2d', { alpha: false });
@@ -59,8 +61,9 @@ export class CanvasRenderer implements SpriteRenderer {
     this.g = this.main;
     this.resW = w;
     this.resH = h;
+    this.bs = this.canvas.width / Math.max(1, w);
     const g = this.g;
-    g.setTransform(1, 0, 0, 1, 0, 0);
+    g.setTransform(this.bs, 0, 0, this.bs, 0, 0);
     g.globalAlpha = 1;
     g.globalCompositeOperation = 'source-over';
     g.fillStyle = '#000';
@@ -101,11 +104,10 @@ export class CanvasRenderer implements SpriteRenderer {
     const g = this.g;
     this.blend(o.add ?? false, o.alpha ?? 1);
     g.imageSmoothingEnabled = !t.nearest;
-    if (o.flip) {
-      g.setTransform(-1, 0, 0, 1, dx * 2 + dw, 0);
-    }
+    const b = this.bs;
+    if (o.flip) g.setTransform(-b, 0, 0, b, (dx * 2 + dw) * b, 0);
     g.drawImage(t.src, sx, sy, sw, sh, dx, dy, dw, dh);
-    if (o.flip) g.setTransform(1, 0, 0, 1, 0, 0);
+    if (o.flip) g.setTransform(b, 0, 0, b, 0, 0);
     this.s.calls++;
     this.s.quads++;
   }
@@ -134,9 +136,10 @@ export class CanvasRenderer implements SpriteRenderer {
     const cs = Math.cos(o.rot ?? 0);
     const sn = Math.sin(o.rot ?? 0);
     const fx = o.flip ? -1 : 1;
-    g.setTransform(cs * fx, sn * fx, -sn, cs, cx, cy);
+    const b = this.bs;
+    g.setTransform(cs * fx * b, sn * fx * b, -sn * b, cs * b, cx * b, cy * b);
     g.drawImage(src, ox, oy, sw, sh, -w / 2, -h / 2, w, h);
-    g.setTransform(1, 0, 0, 1, 0, 0);
+    g.setTransform(b, 0, 0, b, 0, 0);
     this.s.calls++;
     this.s.quads++;
   }
@@ -168,10 +171,9 @@ export class CanvasRenderer implements SpriteRenderer {
     this.g = target ? (target as CTarget).ctx : this.main;
     this.resW = w;
     this.resH = h;
-    if (clear) {
-      this.g.setTransform(1, 0, 0, 1, 0, 0);
-      this.g.clearRect(0, 0, w, h);
-    }
+    this.bs = (target ? target.size : this.canvas.width) / Math.max(1, w);
+    this.g.setTransform(this.bs, 0, 0, this.bs, 0, 0);
+    if (clear) this.g.clearRect(0, 0, w, h);
   }
 
   private color(r: number, g: number, b: number): string {

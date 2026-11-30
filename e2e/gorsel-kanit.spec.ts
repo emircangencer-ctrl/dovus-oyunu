@@ -25,6 +25,8 @@ test('görsel kanıt sayfası çalışır: yürüme, vuruş, boy, renk ve çizim
   await page.keyboard.up('ArrowRight');
   await page.keyboard.press('KeyU');
   await expect.poll(async () => (await read()).hits, { timeout: 10_000 }).toBeGreaterThan(0);
+  // yumruk bitmeden basılan özel hareket yok sayılır: önce bekleme duruşuna dönsün
+  await expect.poll(async () => (await read()).anim, { timeout: 10_000 }).toBe('bekle');
   await page.keyboard.press('KeyL');
   await expect.poll(async () => (await read()).hits, { timeout: 15_000 }).toBeGreaterThan(1);
   await page.keyboard.press('Digit1');

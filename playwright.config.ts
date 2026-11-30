@@ -5,6 +5,15 @@ const chromiumPath = process.env.PW_CHROMIUM_PATH;
 // Verilirse testler yayındaki adrese karşı çalışır ve yerel sunucu açılmaz (duman testi).
 const remoteUrl = process.env.E2E_BASE_URL;
 
+const chromiumUse = {
+  ...devices['Desktop Chrome'],
+  // ekran kartı olmayan makinelerde (CI) WebGL yazılımla çalışsın
+  launchOptions: {
+    ...(chromiumPath ? { executablePath: chromiumPath } : {}),
+    args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'],
+  },
+};
+
 export default defineConfig({
   testDir: 'e2e',
   fullyParallel: true,
@@ -18,16 +27,19 @@ export default defineConfig({
   projects: [
     {
       name: 'chromium',
-      use: {
-        ...devices['Desktop Chrome'],
-        // ekran kartı olmayan makinelerde (CI) WebGL yazılımla çalışsın
-        launchOptions: {
-          ...(chromiumPath ? { executablePath: chromiumPath } : {}),
-          args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'],
-        },
-      },
+      // ölçüm testleri (hız testi) ağır çizim testleriyle aynı anda koşmasın: aşağıda ayrı proje
+      testIgnore: /hiz-testi/,
+      use: chromiumUse,
     },
-    { name: 'firefox', use: { ...devices['Desktop Firefox'] } },
+    { name: 'firefox', testIgnore: /hiz-testi/, use: { ...devices['Desktop Firefox'] } },
+    // zamanlamaya duyarlı ölçüm testleri, o tarayıcının diğer testleri bittikten sonra
+    { name: 'olcum-chromium', testMatch: /hiz-testi/, dependencies: ['chromium'], use: chromiumUse },
+    {
+      name: 'olcum-firefox',
+      testMatch: /hiz-testi/,
+      dependencies: ['firefox'],
+      use: { ...devices['Desktop Firefox'] },
+    },
   ],
   webServer: remoteUrl
     ? undefined

@@ -129,6 +129,11 @@ export async function startShowcase(canvas: HTMLCanvasElement, _ui: HTMLElement)
     hook.__kanit = { webgl: false };
     return;
   }
+  // yazılımla çizen cihazda (ekran kartı yok) tuval yarı çözünürlükte: çizim aynı 1920×1080 düzeninde kalır
+  if (gl.software) {
+    glCanvas.width = SW / 2;
+    glCanvas.height = SH / 2;
+  }
   // sürücü sıfırlanırsa sayfayı tazele
   glCanvas.addEventListener('webglcontextlost', (e) => e.preventDefault());
   glCanvas.addEventListener('webglcontextrestored', () => location.reload());

@@ -211,7 +211,7 @@ export class GlRenderer implements SpriteRenderer {
     if (ms !== undefined && ms !== null) this.s.gpuMs = ms;
     this.timer?.begin();
     gl.bindFramebuffer(gl.FRAMEBUFFER, null);
-    this.setRes(w, h);
+    this.setRes(w, h, gl.drawingBufferWidth, gl.drawingBufferHeight);
     gl.clearColor(0, 0, 0, 1);
     gl.clear(gl.COLOR_BUFFER_BIT);
     this.s.calls = 0;
@@ -223,11 +223,12 @@ export class GlRenderer implements SpriteRenderer {
     this.timer?.end();
   }
 
-  private setRes(w: number, h: number): void {
+  /** w×h mantıksal koordinat, vw×vh hedefin gerçek pikseli (mantıksal alan hedefin tamamına yayılır). */
+  private setRes(w: number, h: number, vw: number, vh: number): void {
     this.flush();
     this.resW = w;
     this.resH = h;
-    this.gl.viewport(0, 0, w, h);
+    this.gl.viewport(0, 0, vw, vh);
     this.gl.uniform2f(this.uRes, w, h);
   }
 
@@ -419,7 +420,8 @@ export class GlRenderer implements SpriteRenderer {
     this.flush();
     const gl = this.gl;
     gl.bindFramebuffer(gl.FRAMEBUFFER, target ? (target as GlTarget).fb : null);
-    this.setRes(w, h);
+    if (target) this.setRes(w, h, target.size, target.size);
+    else this.setRes(w, h, gl.drawingBufferWidth, gl.drawingBufferHeight);
     if (clear) {
       gl.clearColor(0, 0, 0, 0);
       gl.clear(gl.COLOR_BUFFER_BIT);

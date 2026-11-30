@@ -66,7 +66,7 @@ export interface SpriteRenderer {
   readonly gpuName: string;
   /** çizim yazılımla mı (ekran kartı yok ya da devre dışı): kalite en alttan başlar */
   readonly software: boolean;
-  /** Yeni kare: ekranı siyaha temizle, çizim alanı w×h. */
+  /** Yeni kare: ekranı siyaha temizle. w×h mantıksal koordinat alanı tuvalin tamamına yayılır. */
   begin(w: number, h: number): void;
   /** Kareyi bitir (bekleyen çizimleri gönder, ölçümü kapat). */
   end(): void;
@@ -102,7 +102,7 @@ export interface SpriteRenderer {
   /** Düz renkli dikdörtgen (r,g,b 0..1). */
   rect(x: number, y: number, w: number, h: number, r: number, g: number, b: number, a?: number, add?: boolean): void;
   target(size: number): Target;
-  /** Çizimi ara hedefe (ya da null: ekrana) yönlendir. */
+  /** Çizimi ara hedefe (ya da null: ekrana) yönlendir; w×h mantıksal alan hedefin tamamına yayılır. */
   bindTarget(t: Target | null, w: number, h: number, clear: boolean): void;
   flush(): void;
   /** Ekran kartının işi bitirmesini bekle (yalnızca ölçüm). */
