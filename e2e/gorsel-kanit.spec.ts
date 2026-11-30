@@ -11,9 +11,10 @@ test('görsel kanıt sayfası çalışır: yürüme, vuruş, boy, renk ve çizim
   await page.waitForFunction(() => (window as unknown as { __kanit?: unknown }).__kanit !== undefined, null, {
     timeout: 15000,
   });
-  type K = { hits: number; size: string; anim: string; pixel: boolean };
+  type K = { hits: number; size: string; anim: string; pixel: boolean; speed: number };
   const read = () => page.evaluate(() => (window as unknown as { __kanit: K }).__kanit);
   expect((await read()).size).toBe('buyuk');
+  expect((await read()).speed).toBe(2);
   await page.keyboard.down('ArrowRight');
   await page.waitForTimeout(300);
   expect((await read()).anim).toBe('yuru_ileri');
@@ -32,5 +33,8 @@ test('görsel kanıt sayfası çalışır: yürüme, vuruş, boy, renk ve çizim
   expect((await read()).size).toBe('kucuk');
   expect((await read()).pixel).toBe(true);
   await expect(page.locator('[data-kanit-bilgi]')).toContainText('KÜÇÜK');
+  await page.keyboard.press('KeyH');
+  await page.waitForTimeout(100);
+  expect((await read()).speed).toBe(1);
   expect(errors).toEqual([]);
 });

@@ -18,6 +18,8 @@ const SIZE_LABEL: Record<Size, string> = {
   buyuk: 'Boy 3: BÜYÜK (ekranın ~%44ü) — seçtiğin',
 };
 const SIZE_K: Record<Size, number> = { kucuk: 0.82, orta: 0.91, buyuk: 1 };
+/** Oyun hızı: dövüş bu kadar kat hızlı akar (sahne canlandırmaları gerçek zamanda kalır). H ile değişir. */
+const SPEEDS = [1, 1.3, 1.6, 2] as const;
 const COLOR_LABEL: Record<string, string> = {
   siyah: 'siyah kıspet',
   kizil: 'kızıl kıspet',
@@ -75,7 +77,7 @@ export async function startShowcase(canvas: HTMLCanvasElement, _ui: HTMLElement)
   const overlay = document.createElement('div');
   overlay.className = 'kanit-katman';
   overlay.innerHTML = `<div class="kanit-bilgi" data-kanit-bilgi></div>
-    <div class="kanit-yardim">← → yürü · →→ atıl · U hafif yumruk · I ağır yumruk · K ağır tekme · L özel hareket · 1 2 3 boy · P renk · G çizim (HD / piksel)</div>`;
+    <div class="kanit-yardim">← → yürü · →→ atıl · U hafif yumruk · I ağır yumruk · K ağır tekme · L özel hareket · 1 2 3 boy · H oyun hızı · P renk · G çizim (HD / piksel)</div>`;
   document.body.appendChild(overlay);
   fit(canvas, overlay);
   window.addEventListener('resize', () => fit(canvas, overlay));
@@ -98,6 +100,9 @@ export async function startShowcase(canvas: HTMLCanvasElement, _ui: HTMLElement)
   const p1: F = { x: stageW / 2 - 330, dir: 1, anim: 'bekle', step: 0, tick: 0, color: 'siyah', push: 0 };
   const p2: F = { x: stageW / 2 + 330, dir: -1, anim: 'bekle', step: 23, tick: 0, color: 'kizil', push: 0 };
   const effects: Effect[] = [];
+  let speedIdx = SPEEDS.length - 1;
+  const speed = () => SPEEDS[speedIdx] ?? 2;
+  let stageFrame = 0;
   let hitstop = 0;
   let shake = 0;
   let flash = 0;
@@ -158,8 +163,8 @@ export async function startShowcase(canvas: HTMLCanvasElement, _ui: HTMLElement)
       life: atk.heavy ? 9 : 7,
     });
     burst(effects, hx, hy, atk.heavy ? 14 : 7, frame + hits, cols);
-    hitstop = atk.heavy ? 9 : 6;
-    shake = Math.max(shake, atk.heavy ? 10 : 4);
+    hitstop = Math.round((atk.heavy ? 9 : 6) * speed());
+    shake = Math.max(shake, Math.round((atk.heavy ? 10 : 4) * speed()));
     setAnim(p2, atk.react, true);
     p2.push = atk.heavy ? 42 : 24;
     if (atk.heavy) stage.cheer(atk.special ? 1 : 0.5);
@@ -167,7 +172,7 @@ export async function startShowcase(canvas: HTMLCanvasElement, _ui: HTMLElement)
 
   function update(): void {
     frame++;
-    stage.step(frame);
+    if (pressed.has('KeyH')) speedIdx = (speedIdx + 1) % SPEEDS.length;
     if (pressed.has('Digit1')) size = 'kucuk';
     if (pressed.has('Digit2')) size = 'orta';
     if (pressed.has('Digit3')) size = 'buyuk';
@@ -188,7 +193,7 @@ export async function startShowcase(canvas: HTMLCanvasElement, _ui: HTMLElement)
         if (!pressed.has(code)) continue;
         p1.attack = atk;
         setAnim(p1, atk.anim, true);
-        if (atk.special) flash = 4;
+        if (atk.special) flash = Math.round(4 * speed());
         dashing = false;
         break;
       }
@@ -196,7 +201,7 @@ export async function startShowcase(canvas: HTMLCanvasElement, _ui: HTMLElement)
     // ileri yöne iki kez hızlıca basınca atılma
     const fwdCode = p1.dir > 0 ? ['ArrowRight', 'KeyD'] : ['ArrowLeft', 'KeyA'];
     if (!p1.attack && !dashing && fwdCode.some((c) => pressed.has(c))) {
-      if (frame - lastFwdTap < 14) {
+      if (frame - lastFwdTap < 14 * speed()) {
         dashing = true;
         setAnim(p1, 'atil', true);
       }
@@ -347,19 +352,21 @@ export async function startShowcase(canvas: HTMLCanvasElement, _ui: HTMLElement)
   function draw(): void {
     const mid = (p1.x + p2.x) / 2;
     const cam = Math.max(0, Math.min(stageW - SW, mid - SW / 2));
-    const ox = shake > 0 ? (shake % 2 === 0 ? 6 : -6) : 0;
-    const oy = shake > 0 ? (shake % 4 < 2 ? 4 : -2) : 0;
-    stage.draw(g, cam, frame, ox, oy);
+    const sh = Math.ceil(shake / speed());
+    const ox = sh > 0 ? (sh % 2 === 0 ? 6 : -6) : 0;
+    const oy = sh > 0 ? (sh % 4 < 2 ? 4 : -2) : 0;
+    stage.draw(g, cam, stageFrame, ox, oy);
     const order = p1.attack ? [p2, p1] : [p1, p2];
     for (const f of order) drawFighter(f, cam, ox, oy);
     for (const e of effects) drawEffect(g, e, cam - ox);
     drawHud();
     if (flash > 0) {
-      g.fillStyle = `rgba(255,248,220,${flash / 14})`;
+      g.fillStyle = `rgba(255,248,220,${flash / (14 * speed())})`;
       g.fillRect(0, 0, SW, SH);
     }
     // yazı yalnızca değişince güncellenir (her karede sayfa yeniden dizilmesin)
-    const text = `${SIZE_LABEL[size]} · ${COLOR_LABEL[p1.color] ?? p1.color} · Çizim: ${pixelMode ? 'HD piksel' : 'HD'} · ${fpsShown} FPS`;
+    const pct = Math.round((speed() - 1) * 100);
+    const text = `${SIZE_LABEL[size]} · ${COLOR_LABEL[p1.color] ?? p1.color} · Çizim: ${pixelMode ? 'HD piksel' : 'HD'} · Oyun hızı: ${pct ? `%${pct} hızlı` : 'normal'} · ${fpsShown} FPS`;
     if (info && text !== infoText) {
       info.textContent = text;
       infoText = text;
@@ -368,6 +375,8 @@ export async function startShowcase(canvas: HTMLCanvasElement, _ui: HTMLElement)
 
   let acc = 0;
   let last = performance.now();
+  let stageAcc = 0;
+  let lastStage = last;
   let infoText = '';
   let fpsShown = 60;
   let fpsFrames = 0;
@@ -381,9 +390,18 @@ export async function startShowcase(canvas: HTMLCanvasElement, _ui: HTMLElement)
       fpsFrames = 0;
       fpsT0 = now;
     }
-    while (acc >= 1000 / 60) {
+    // sahne 60 Hz'de, dövüş 60 × hız Hz'de ilerler
+    stageAcc += Math.min(250, now - lastStage);
+    lastStage = now;
+    while (stageAcc >= 1000 / 60) {
+      stageFrame++;
+      stage.step(stageFrame);
+      stageAcc -= 1000 / 60;
+    }
+    const dt = 1000 / (60 * speed());
+    while (acc >= dt) {
       update();
-      acc -= 1000 / 60;
+      acc -= dt;
     }
     draw();
     requestAnimationFrame(loop);
@@ -406,6 +424,9 @@ export async function startShowcase(canvas: HTMLCanvasElement, _ui: HTMLElement)
     },
     get fps() {
       return fpsShown;
+    },
+    get speed() {
+      return speed();
     },
   };
   requestAnimationFrame(loop);
