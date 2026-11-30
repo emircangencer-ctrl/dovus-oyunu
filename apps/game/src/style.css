@@ -415,6 +415,49 @@ body {
   bottom: 56px;
 }
 
+/* Antrenman bilgisi: son vuruşun avantajı (yeşil artı / kırmızı eksi) ve kaçılabilir boşluk (mavi ARA) */
+.hud__bilgi {
+  position: absolute;
+  top: 500px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font: 400 37.333px / 1.2 var(--font-pixel);
+  text-shadow:
+    2px 0 0 var(--ink-950),
+    -2px 0 0 var(--ink-950),
+    0 2px 0 var(--ink-950),
+    0 -2px 0 var(--ink-950),
+    0 4px 0 var(--ink-950);
+}
+
+.hud__bilgi[hidden],
+.hud__bilgi > [hidden] {
+  display: none;
+}
+
+.hud__bilgi--p1 {
+  left: 72px;
+  align-items: flex-start;
+}
+
+.hud__bilgi--p2 {
+  right: 72px;
+  align-items: flex-end;
+}
+
+.hud__avantaj {
+  color: var(--go-500);
+}
+
+.hud__avantaj.is-eksi {
+  color: var(--stop-500);
+}
+
+.hud__ara {
+  color: var(--cyan-400);
+}
+
 .hud__guc--p1 {
   left: 56px;
 }

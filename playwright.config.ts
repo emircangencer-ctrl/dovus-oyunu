@@ -35,12 +35,12 @@ export default defineConfig({
       use: chromiumUse,
     },
     { name: 'firefox', testIgnore: /hiz-testi/, use: { ...devices['Desktop Firefox'] } },
-    // zamanlamaya duyarlı ölçüm testleri, o tarayıcının diğer testleri bittikten sonra
-    { name: 'olcum-chromium', testMatch: /hiz-testi/, dependencies: ['chromium'], use: chromiumUse },
+    // zamanlamaya duyarlı ölçüm testleri, ağır çizim testleri bittikten sonra (CI'da iki tarayıcınınki de)
+    { name: 'olcum-chromium', testMatch: /hiz-testi/, dependencies: afterAll('chromium'), use: chromiumUse },
     {
       name: 'olcum-firefox',
       testMatch: /hiz-testi/,
-      dependencies: ['firefox'],
+      dependencies: afterAll('firefox'),
       use: { ...devices['Desktop Firefox'] },
     },
   ],

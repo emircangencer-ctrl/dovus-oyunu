@@ -1,3 +1,5 @@
+import type { Motion } from './motion';
+
 /** Dövüş katmanının veri tipleri. Tüm sayılar tam sayı; konum ve hızlar sabit noktalı (1 taban pikseli = 256). */
 
 /** Kutu: taban pikseli, dövüşçünün ayak ortasına göre, sağa bakarken; y yukarı doğru negatif. */
@@ -10,6 +12,33 @@ export interface Box {
 
 /** Vuruşun nasıl bloklanacağı: orta (ayakta ya da çömelik), alçak (yalnız çömelik), havadan/üstten (yalnız ayakta). */
 export type Guard = 'mid' | 'low' | 'over';
+
+/** Vuruşun sınıfı: iptal merdiveninin varsayılanları buna göredir. */
+export type AttackKind = 'light' | 'heavy' | 'special' | 'super';
+
+/** İptal izinleri (temastan sonra, iptal penceresinde): sınıfın varsayılanından sapmalar. */
+export interface CancelRights {
+  /** hafif normale (zincir) */
+  readonly chain?: boolean;
+  /** ağır normale */
+  readonly heavy?: boolean;
+  /** özel harekete */
+  readonly special?: boolean;
+}
+
+/** Mermi: saldırının `spawn` karesinde doğar, sabit hızla ilerler. */
+export interface ProjectileDef {
+  readonly spawn: number;
+  /** doğduğu yer, dövüşçünün ayak ortasına göre (taban pikseli, ileri +, yukarı −) */
+  readonly x: number;
+  readonly y: number;
+  /** hız (birim / kare, ileri) */
+  readonly vx: number;
+  /** ömür (kare) */
+  readonly life: number;
+  /** vuruş kutusu, merminin merkezine göre (taban pikseli, ileri bakarken) */
+  readonly box: Box;
+}
 
 export interface AttackDef {
   readonly name: string;
@@ -25,11 +54,55 @@ export interface AttackDef {
   /** Savunanın geri itilme mesafesi, taban pikseli. */
   readonly push: number;
   readonly guard: Guard;
-  readonly box: Box;
-  /** Hafif vuruşlar temas edince hafif vuruşla iptal edilebilir (zincir). */
-  readonly chain?: boolean;
+  /** Vuruş kutusu; yalnız mermi atan saldırıda yok. */
+  readonly box: Box | null;
+  readonly kind: AttackKind;
+  /** iptal izinlerinde varsayılandan sapmalar */
+  readonly cancels?: CancelRights;
   /** İsabet edince yere düşürür. */
   readonly knockdown?: boolean;
+  /** bu karelerde ileri kayar (birim / kare); temas edince durur */
+  readonly move?: { readonly from: number; readonly to: number; readonly vx: number };
+  /** bu karelerde (dahil) vurulamaz */
+  readonly invuln?: { readonly from: number; readonly to: number };
+  /** isabette rakibi havaya kaldırır (vurulabilir havada kalır, inince düşer); hızlar birim / kare */
+  readonly launch?: { readonly vx: number; readonly vy: number };
+  /** havadaki (kaldırılmış) rakibe vurunca harcanan hava puanı (varsayılan 1) */
+  readonly juggle?: number;
+  /** blokta verdiği hasar */
+  readonly chip?: number;
+  readonly projectile?: ProjectileDef;
+}
+
+/** Özel hareket: komut + tuş(lar) → saldırı. Listede önce gelen öncelikli. */
+export interface SpecialDef {
+  readonly name: string;
+  readonly motion: Motion;
+  /** kabul edilen tuşlar (maske) */
+  readonly buttons: number;
+  readonly attack: number;
+}
+
+/** İmza kombo (hedef kombo): ilk adım normal yoldan başlar; sonraki adımlar temastan sonra o tuşla bağlanır. */
+export interface TargetCombo {
+  readonly name: string;
+  readonly seq: readonly { readonly button: number; readonly attack: number }[];
+}
+
+/** Kombo listesindeki bir girdi: tutulan yön (göreli), komut ve tuş. */
+export interface ComboInput {
+  readonly dir?: number;
+  readonly motion?: Motion;
+  readonly button: number;
+}
+
+/** Hareket listesi ve kombo doğrulayıcı için: tuş dizisi ve beklenen vuruş sayısı. */
+export interface ComboSpec {
+  readonly name: string;
+  readonly hits: number;
+  readonly steps: readonly ComboInput[];
+  /** başlangıç mesafesi (taban pikseli), varsayılan 70 */
+  readonly range?: number;
 }
 
 /** Ayakta, çömelik, havada; her biri [A, B, C, D] = [Hafif Yumruk, Hafif Tekme, Ağır Yumruk, Ağır Tekme]. */
@@ -64,6 +137,10 @@ export interface FighterDef {
   readonly pushHalf: number;
   readonly attacks: readonly AttackDef[];
   readonly normals: NormalTable;
+  readonly specials: readonly SpecialDef[];
+  readonly targetCombos: readonly TargetCombo[];
+  /** imza kombolar ve önerilen rotalar (doğrulayıcı kanıtlar, hareket listesi gösterir) */
+  readonly combos: readonly ComboSpec[];
 }
 
 /** Dövüşçü durumları (özete girer; sıra değişirse altın özet değişir). */
@@ -125,6 +202,31 @@ export interface Fighter {
   readonly prev: number;
   /** Havada vurulunca yere inişte düşecek mi (1). */
   readonly knock: number;
+  /** Yön geçmişi (komut ayırıcı): `oyun saati * 16 + numpad yön`, en çok 8 kayıt. */
+  readonly hist: readonly number[];
+  /** İmza kombo ilerlemesi: her kombo için 4 bit (0 yok, k = ilk k adımı yapıldı). */
+  readonly tc: number;
+  /** Savunan olarak: kombonun ilk isabetinden beri geçen kare (sersemletme kısalması için). */
+  readonly comboT: number;
+  /** Kaldırılmış havadayken harcanan hava puanı; -1: havada vurulamaz. */
+  readonly jug: number;
+  /** Antrenman bilgisi: son temastaki avantaj (saldıran olarak, kare; NO_ADV yok) ve karesi. */
+  readonly adv: number;
+  readonly advAt: number;
+  /** Antrenman bilgisi: savunan olarak kaçılabilir boşluk (kare; 0 gerçek kombo) ve karesi. */
+  readonly gap: number;
+  readonly gapAt: number;
+  /** Savunan olarak son kez sersem ya da blokta olduğu oyun saati (-1 hiç). */
+  readonly heldAt: number;
+}
+
+/** Ekrandaki mermi (sahibinin saldırı verisiyle vurur). */
+export interface Shot {
+  readonly x: number;
+  readonly y: number;
+  readonly vx: number;
+  readonly life: number;
+  readonly attack: number;
 }
 
 export interface FightOptions {
@@ -143,6 +245,10 @@ export interface FightOptions {
 
 export interface FightState {
   readonly frame: number;
+  /** Oyun saati: vuruş donmasında ilerlemez (komut zamanlaması). */
+  readonly clock: number;
+  /** Her oyuncunun ekrandaki mermisi (en çok bir). */
+  readonly shots: readonly [Shot | null, Shot | null];
   readonly rng: number;
   readonly chars: readonly [number, number];
   readonly fighters: readonly [Fighter, Fighter];

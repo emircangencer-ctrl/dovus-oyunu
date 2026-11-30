@@ -5,12 +5,28 @@ import {
   attackFrame,
   groundAttack,
   KNOCKDOWN_FRAMES,
+  NO_ADV,
   resolveContacts,
   WAKEUP_FRAMES,
 } from './combat';
-import { BACK, BUTTONS, COMBO_STATES, DIRS, def, enter, FWD, isAir, NO_TAP, rel, TAP_WINDOW } from './common';
+import {
+  BACK,
+  BLOCK_STATES,
+  BUTTONS,
+  COMBO_STATES,
+  DIRS,
+  def,
+  enter,
+  FWD,
+  isAir,
+  NO_TAP,
+  rel,
+  TAP_WINDOW,
+} from './common';
 import { ROSTER } from './kukla';
+import { numpad, pushDir } from './motion';
 import { roundFlow } from './round';
+import { advanceShots, resolveShots } from './shots';
 import { FLOOR, MAX_SEPARATION, SCREEN_W, STAGE_LEFT, STAGE_RIGHT, STAGE_W, START_OFFSET } from './stage';
 import { type Fighter, type FighterDef, type FightOptions, type FightState, PHASE, ST } from './types';
 
@@ -50,6 +66,15 @@ function newFighter(d: FighterDef, xPx: number, facing: 1 | -1): Fighter {
     buffered: 0,
     prev: 0,
     knock: 0,
+    hist: [],
+    tc: 0,
+    comboT: 0,
+    jug: -1,
+    adv: NO_ADV,
+    advAt: -1,
+    gap: 0,
+    gapAt: -1,
+    heldAt: -1,
   };
 }
 
@@ -68,6 +93,8 @@ export function initialState(opts: FightOptions | number): FightState {
   const timerFrames = (o.timerSeconds ?? 99) * 60;
   return {
     frame: 0,
+    clock: 0,
+    shots: [null, null],
     rng: o.seed >>> 0 || 0x9e3779b9,
     chars,
     fighters: startFighters(chars),
@@ -91,8 +118,17 @@ export function initialState(opts: FightOptions | number): FightState {
 }
 
 /** Serbest durumlar (bekleme, yürüme, çömelme, koşma): girdiye göre sıradaki durum. */
-function neutral(f: Fighter, d: FighterDef, r: number, relPrev: number, pressed: number, frame: number): Fighter {
-  const atk = groundAttack(f, d, r, pressed);
+function neutral(
+  f: Fighter,
+  d: FighterDef,
+  r: number,
+  relPrev: number,
+  pressed: number,
+  frame: number,
+  clock: number,
+  hasShot: boolean,
+): Fighter {
+  const atk = groundAttack(f, d, r, pressed, clock, hasShot);
   if (atk) return atk;
   if (r & UP) return enter(f, ST.PREJUMP, { vx: 0 });
 
@@ -120,21 +156,24 @@ function neutral(f: Fighter, d: FighterDef, r: number, relPrev: number, pressed:
 }
 
 /** Bir dövüşçünün bu karedeki kararı (hareketten önce). */
-function control(f: Fighter, d: FighterDef, input: number, frame: number): Fighter {
+function control(f: Fighter, d: FighterDef, input: number, frame: number, clock: number, hasShot: boolean): Fighter {
   const r = rel(input, f.facing);
   const relPrev = rel(f.prev, f.facing);
   const pressed = (input & ~f.prev & BUTTONS) | f.buffered;
-  const combo = COMBO_STATES.has(f.state) ? {} : { combo: 0, comboDamage: 0 };
-  const g: Fighter = { ...f, ...combo, invuln: f.invuln > 0 ? f.invuln - 1 : 0, buffered: 0 };
+  const inCombo = COMBO_STATES.has(f.state);
+  const combo = inCombo ? { comboT: f.comboT + 1 } : { combo: 0, comboDamage: 0, comboT: 0 };
+  // Antrenman "ARA" için: sersem ya da blokta geçirilen son an
+  const heldAt = inCombo || BLOCK_STATES.has(f.state) ? clock : f.heldAt;
+  const g: Fighter = { ...f, ...combo, heldAt, invuln: f.invuln > 0 ? f.invuln - 1 : 0, buffered: 0 };
   const free = (h: Fighter): Fighter =>
-    neutral({ ...h, attack: -1, contact: 0, stun: 0 }, d, r, relPrev, pressed, frame);
+    neutral({ ...h, attack: -1, contact: 0, stun: 0, tc: 0 }, d, r, relPrev, pressed, frame, clock, hasShot);
   switch (f.state) {
     case ST.IDLE:
     case ST.WALK_F:
     case ST.WALK_B:
     case ST.CROUCH:
     case ST.RUN:
-      return neutral(g, d, r, relPrev, pressed, frame);
+      return neutral(g, d, r, relPrev, pressed, frame, clock, hasShot);
     case ST.PREJUMP: {
       if (f.stateFrame + 1 < d.jump.prejump) return enter(g, ST.PREJUMP);
       const hop = !(r & UP);
@@ -146,7 +185,7 @@ function control(f: Fighter, d: FighterDef, input: number, frame: number): Fight
     case ST.AIR_ATTACK:
       return enter(g, ST.AIR_ATTACK);
     case ST.ATTACK:
-      return attackFrame(g, d, r, pressed) ?? free(g);
+      return attackFrame(g, d, r, pressed, clock, hasShot) ?? free(g);
     case ST.LANDING:
     case ST.HIT_ST:
     case ST.HIT_CR:
@@ -173,7 +212,18 @@ function physics(f: Fighter, d: FighterDef): Fighter {
   if (isAir(f.state)) {
     const y = f.y + f.vy;
     if (y < FLOOR) return { ...f, x: f.x + f.vx, y, vy: f.vy + d.jump.gravity };
-    const landed = { ...f, x: f.x + f.vx, y: FLOOR, vx: 0, vy: 0, stateFrame: 0, air: 0, attack: -1, contact: 0 };
+    const landed = {
+      ...f,
+      x: f.x + f.vx,
+      y: FLOOR,
+      vx: 0,
+      vy: 0,
+      stateFrame: 0,
+      air: 0,
+      attack: -1,
+      contact: 0,
+      jug: -1,
+    };
     if (f.state === ST.HIT_AIR) {
       if (f.hp === 0) return { ...landed, state: ST.KO, stun: 0, knock: 0 };
       if (f.knock) return { ...landed, state: ST.KNOCKDOWN, stun: KNOCKDOWN_FRAMES, knock: 0 };
@@ -285,11 +335,18 @@ function freeze(f: Fighter, input: number): Fighter {
   return { ...f, buffered: f.buffered | (input & ~f.prev & BUTTONS), prev: input };
 }
 
+/** Komut ayırıcı için yön geçmişi (donmada da yazılır; zaman oyun saati). */
+function track(f: Fighter, input: number, clock: number): Fighter {
+  const hist = pushDir(f.hist, numpad(rel(input, f.facing) & DIRS), clock);
+  return hist === f.hist ? f : { ...f, hist };
+}
+
 /** Yeni raunt: dövüşçüler başa, süre dolu; galibiyetler ve raunt numarası korunur. */
 function nextRound(s: FightState): FightState {
   return {
     ...s,
     fighters: startFighters(s.chars),
+    shots: [null, null],
     hitstop: 0,
     sparkFrame: -1,
     sparkKind: 0,
@@ -307,7 +364,9 @@ export function step(s: FightState, inputs: readonly [number, number]): FightSta
   const live = s.phase === PHASE.FIGHT;
   const i0 = live ? cleanInput(inputs[0]) : 0;
   const i1 = live ? cleanInput(inputs[1]) : 0;
-  const [pa, pb] = s.fighters;
+  const clock = s.clock;
+  const pa = track(s.fighters[0], i0, clock);
+  const pb = track(s.fighters[1], i1, clock);
   const d0 = def(s, 0);
   const d1 = def(s, 1);
   if (s.hitstop > 0) {
@@ -320,22 +379,26 @@ export function step(s: FightState, inputs: readonly [number, number]): FightSta
     return roundFlow(frozen, true, [d0, d1], nextRound);
   }
 
-  let a = physics(control(pa, d0, i0, s.frame), d0);
-  let b = physics(control(pb, d1, i1, s.frame), d1);
+  let a = physics(control(pa, d0, i0, s.frame, clock, s.shots[0] !== null), d0);
+  let b = physics(control(pb, d1, i1, s.frame, clock, s.shots[1] !== null), d1);
   [a, b] = collide(a, b, d0, d1, pa, pb);
   a = face(a, b);
   b = face(b, a);
-  const hit = resolveContacts(a, b, d0, d1, [i0, i1]);
+  const ctx = { clock, frame: s.frame + 1 };
+  const hit = resolveContacts(a, b, d0, d1, [i0, i1], ctx);
   [a, b] = hit.fighters;
-  const spark = hit.spark
-    ? { sparkX: hit.spark.x, sparkY: hit.spark.y, sparkFrame: s.frame + 1, sparkKind: hit.spark.kind }
-    : {};
+  const shot = resolveShots(advanceShots(s.shots, a, b, d0, d1), a, b, d0, d1, [i0, i1], ctx);
+  [a, b] = shot.fighters;
+  const sp = hit.spark ?? shot.spark;
+  const spark = sp ? { sparkX: sp.x, sparkY: sp.y, sparkFrame: s.frame + 1, sparkKind: sp.kind } : {};
 
   const next: FightState = {
     ...s,
     ...spark,
     frame: s.frame + 1,
-    hitstop: hit.hitstop,
+    clock: clock + 1,
+    shots: shot.shots,
+    hitstop: Math.max(hit.hitstop, shot.hitstop),
     fighters: [
       { ...a, prev: i0 },
       { ...b, prev: i1 },
@@ -375,12 +438,29 @@ function fighterInts(f: Fighter): number[] {
     f.buffered,
     f.prev,
     f.knock,
+    f.tc,
+    f.comboT,
+    f.jug,
+    f.adv,
+    f.advAt,
+    f.gap,
+    f.gapAt,
+    f.heldAt,
+    f.hist.length,
+    ...f.hist,
   ];
+}
+
+function shotInts(sh: FightState['shots'][number]): number[] {
+  return sh ? [1, sh.x, sh.y, sh.vx, sh.life, sh.attack] : [0];
 }
 
 export function hashState(s: FightState): number {
   return hashInts([
     s.frame,
+    s.clock,
+    ...shotInts(s.shots[0]),
+    ...shotInts(s.shots[1]),
     s.rng,
     s.chars[0],
     s.chars[1],

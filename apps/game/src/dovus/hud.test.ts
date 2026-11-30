@@ -1,6 +1,6 @@
-import { type FightState, INTRO_FIGHT_AT, initialState, PHASE } from '@dovus/fight';
+import { type FightState, INTRO_FIGHT_AT, initialState, NO_ADV, PHASE } from '@dovus/fight';
 import { describe, expect, test } from 'vitest';
-import { announcement } from './hud';
+import { announcement, trainingInfo } from './hud';
 
 const names = { p1: 'OYUNCU 1', p2: 'KUKLA' };
 const at = (patch: Partial<FightState>): FightState => ({ ...initialState({ seed: 1 }), ...patch });
@@ -34,5 +34,28 @@ describe('raunt duyuruları', () => {
     ]);
     expect(announcement(at({ phase: PHASE.MATCH_END, winner: 2, wins: [2, 2] }), names)[0]).toBe('BERABERE');
     expect(announcement(at({ phase: PHASE.FIGHT }), names)).toEqual(['', '']);
+  });
+});
+
+describe('Antrenman bilgisi', () => {
+  const base = initialState({ seed: 1, training: true });
+  const withInfo = (adv: number, gap: number, frame = 100): FightState => ({
+    ...base,
+    frame,
+    fighters: [
+      { ...base.fighters[0], adv, advAt: 90 },
+      { ...base.fighters[1], gap, gapAt: 90 },
+    ],
+  });
+
+  test('avantaj artı ya da eksi işaretle; ARA yalnız boşluk varken', () => {
+    expect(trainingInfo(withInfo(5, 0), 0)).toEqual({ adv: '+5', gap: '' });
+    expect(trainingInfo(withInfo(-7, 3), 0)).toEqual({ adv: '−7', gap: 'ARA: 3 kare' });
+  });
+
+  test('yere düşüren vuruşta avantaj yok; eskiyen bilgi silinir; Antrenman dışında hiç gösterilmez', () => {
+    expect(trainingInfo(withInfo(NO_ADV, 0), 0).adv).toBe('');
+    expect(trainingInfo(withInfo(5, 3, 300), 0)).toEqual({ adv: '', gap: '' });
+    expect(trainingInfo({ ...withInfo(5, 3), training: 0 }, 0)).toEqual({ adv: '', gap: '' });
   });
 });

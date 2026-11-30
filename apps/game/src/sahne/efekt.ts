@@ -202,6 +202,47 @@ function put(gl: SpriteRenderer, A: FxAtlas, name: CellName, cx: number, cy: num
   gl.sprite(A.t, c.x, c.y, c.w, c.h, cx * S, cy * S, c.w * s, c.h * s, o);
 }
 
+/** Enerji topu: arkaya uzanan alev izi, mavi gövde, dönen yaylar, parlak çekirdek (konum sahne pikseli). */
+function fireball(gl: SpriteRenderer, A: FxAtlas, bx: number, y: number, d: 1 | -1, t: number, r: number): void {
+  const flip = d < 0;
+  const wob = Math.sin(t * 0.9) * r * 0.06;
+  const iz = A.cells.iz;
+  gl.sprite(
+    A.t,
+    iz.x,
+    iz.y,
+    iz.w,
+    iz.h,
+    (bx - d * r * 1.6) * S,
+    (y + wob) * S,
+    r * 3.2 * S,
+    r * 1.84 * S,
+    opts(1, 1, 0, flip),
+  );
+  put(gl, A, 'top', bx, y, r, opts(1, 1, 0, flip));
+  const yr = (r * Math.max(A.cells.yay.w, A.cells.yay.h)) / C;
+  for (let i = 0; i < 3; i++) put(gl, A, 'yay', bx, y, yr, opts(1, 1, t * 0.5 + (i * Math.PI * 2) / 3));
+  put(gl, A, 'isikMavi', bx, y, r * 1.9, opts(0.8, GLOW));
+  put(gl, A, 'isikCekirdek', bx, y, r * 0.55, opts(1, GLOW));
+}
+
+/**
+ * Oyundaki mermiyi çiz: x, y sahne pikseli (kamera düşülmüş), r yarıçap, t canlandırma saati, k ölçek.
+ */
+export function drawFireball(
+  gl: SpriteRenderer,
+  A: FxAtlas,
+  x: number,
+  y: number,
+  dir: 1 | -1,
+  t: number,
+  r: number,
+  k: number,
+): void {
+  S = k;
+  fireball(gl, A, x, y, dir, t, r * (1 + 0.07 * Math.sin(t * 1.9)));
+}
+
 /**
  * Bir efekti çiz. cam: kamera (sahne pikseli); a: son oyun adımından bu yana geçen kesir (hareketli parçalar
  * yumuşak kaysın); k: sahne pikseli → arka tampon pikseli.
@@ -227,31 +268,8 @@ export function drawEffect(gl: SpriteRenderer, A: FxAtlas, e: Effect, cam: numbe
       break;
     }
     case 'ates_topu': {
-      const d = e.dir;
-      const bx = x - d * 17 * back;
-      const fl = 1 + 0.07 * Math.sin(e.t * 1.9);
-      const grow = Math.min(1, 0.45 + e.t * 0.14);
-      const r = (e.r ?? 60) * fl * grow;
-      const flip = d < 0;
-      const wob = Math.sin(e.t * 0.9) * r * 0.06;
-      const iz = A.cells.iz;
-      gl.sprite(
-        A.t,
-        iz.x,
-        iz.y,
-        iz.w,
-        iz.h,
-        (bx - d * r * 1.6) * S,
-        (y + wob) * S,
-        r * 3.2 * S,
-        r * 1.84 * S,
-        opts(1, 1, 0, flip),
-      );
-      put(gl, A, 'top', bx, y, r, opts(1, 1, 0, flip));
-      const yr = (r * Math.max(A.cells.yay.w, A.cells.yay.h)) / C;
-      for (let i = 0; i < 3; i++) put(gl, A, 'yay', bx, y, yr, opts(1, 1, e.t * 0.5 + (i * Math.PI * 2) / 3));
-      put(gl, A, 'isikMavi', bx, y, r * 1.9, opts(0.8, GLOW));
-      put(gl, A, 'isikCekirdek', bx, y, r * 0.55, opts(1, GLOW));
+      const r = (e.r ?? 60) * (1 + 0.07 * Math.sin(e.t * 1.9)) * Math.min(1, 0.45 + e.t * 0.14);
+      fireball(gl, A, x - e.dir * 17 * back, y, e.dir, e.t, r);
       break;
     }
     case 'toz': {

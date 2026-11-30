@@ -36,6 +36,7 @@ export const CROUCH_STATES: ReadonlySet<number> = new Set([ST.CROUCH, ST.BLOCK_C
 export const LYING_STATES: ReadonlySet<number> = new Set([ST.KNOCKDOWN, ST.KO]);
 /** Kombonun sürdüğü durumlar: savunan bunlardan birindeyken gelen vuruş komboya eklenir. */
 export const COMBO_STATES: ReadonlySet<number> = new Set([ST.HIT_ST, ST.HIT_CR, ST.HIT_AIR, ST.KNOCKDOWN]);
+export const BLOCK_STATES: ReadonlySet<number> = new Set([ST.BLOCK_ST, ST.BLOCK_CR]);
 /** Geri tutunca bloklayabilen durumlar. */
 export const GUARD_STATES: ReadonlySet<number> = new Set([
   ST.IDLE,

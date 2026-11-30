@@ -22,9 +22,20 @@ export function bodyBox(f: Fighter, d: FighterDef): Box {
   return worldBox(f, d.standHurt);
 }
 
-/** Vurulabilir kutu (dünya birimi); yerde yatarken, kalkarken, havada savrulurken ya da dokunulmazken yok. */
+/** Havaya kaldırılmış rakibe en çok bu kadar hava puanı harcanır (combat.ts JUGGLE_MAX ile aynı). */
+const JUGGLE_LIMIT = 3;
+
+/**
+ * Vurulabilir kutu (dünya birimi). Yok: yerde yatarken, kalkarken, dokunulmazken, saldırının dokunulmaz karelerinde,
+ * havada savrulurken (yalnız havaya kaldırılmış ve hava puanı kalmışsa vurulabilir).
+ */
 export function hurtbox(f: Fighter, d: FighterDef): Box | null {
-  if (f.invuln > 0 || f.state === ST.WAKEUP || f.state === ST.HIT_AIR || LYING_STATES.has(f.state)) return null;
+  if (f.invuln > 0 || f.state === ST.WAKEUP || LYING_STATES.has(f.state)) return null;
+  if (f.state === ST.HIT_AIR) return f.jug >= 0 && f.jug < JUGGLE_LIMIT ? worldBox(f, d.airHurt) : null;
+  if (f.state === ST.ATTACK && f.attack >= 0) {
+    const inv = d.attacks[f.attack]?.invuln;
+    if (inv && f.stateFrame >= inv.from && f.stateFrame <= inv.to) return null;
+  }
   return bodyBox(f, d);
 }
 
@@ -32,7 +43,7 @@ export function hurtbox(f: Fighter, d: FighterDef): Box | null {
 export function hitbox(f: Fighter, d: FighterDef): Box | null {
   if ((f.state !== ST.ATTACK && f.state !== ST.AIR_ATTACK) || f.attack < 0) return null;
   const atk = d.attacks[f.attack];
-  if (!atk) return null;
+  if (!atk?.box) return null;
   const t = f.stateFrame;
   if (t < atk.startup || t >= atk.startup + atk.active) return null;
   return worldBox(f, atk.box);

@@ -1,7 +1,7 @@
 import { fxToPx } from '@dovus/engine';
 import { bodyBox, cameraX, def, type Fighter, type FightState, FLOOR_Y, hitbox, hurtbox, ST } from '@dovus/fight';
 import { hex, type Rgb, type SpriteRenderer, type Tex } from '@dovus/render';
-import { burst, drawEffect, type Effect, type FxAtlas, stepEffects } from '../sahne/efekt';
+import { burst, drawEffect, drawFireball, type Effect, type FxAtlas, stepEffects } from '../sahne/efekt';
 import { glowCanvas, type StageView } from '../sahne/sahne';
 import { BASE_HEIGHT } from '../viewport/scale';
 
@@ -223,6 +223,16 @@ export function createFightView(r: SpriteRenderer, pal: FightPalette, fx: FxAtla
       } else {
         drawFighter(s, prev, 0, a, showBoxes);
         drawFighter(s, prev, 1, a, showBoxes);
+      }
+      // mermiler (simülasyondaki konum, iki adım arasında ara değerli)
+      for (let i = 0; i < 2; i++) {
+        const sh = s.shots[i];
+        if (!sh) continue;
+        const ps = prev.shots[i];
+        const x = fxToPx(
+          ps && ps.attack === sh.attack && Math.abs(ps.x - sh.x) < 8192 ? ps.x + (sh.x - ps.x) * a : sh.x,
+        );
+        drawFireball(r, fx, (x - cam) * 2, fxToPx(sh.y) * 2, sh.vx >= 0 ? 1 : -1, s.frame + a, 46, K / 2);
       }
       for (const e of effects) drawEffect(r, fx, e, cam * 2, a, K / 2);
     },

@@ -1,4 +1,4 @@
-import { def, type FightState, INTRO_FIGHT_AT, PHASE, timerSeconds } from '@dovus/fight';
+import { def, type FightState, INTRO_FIGHT_AT, NO_ADV, PHASE, timerSeconds } from '@dovus/fight';
 import { el, setStyle, setText } from '../ui/dom';
 
 /** Dövüş göstergesi (onaylı "Dövüş HUD" tasarımı): portre, can barı ve hasar izi, isim, raunt işaretleri, süre, kombo,
@@ -15,6 +15,23 @@ export interface Hud {
   update(s: FightState, names: HudNames): void;
 }
 
+/** Antrenman bilgisinin (avantaj, ARA) ekranda kalma süresi (oyun karesi). */
+const INFO_LINGER = 120;
+
+/**
+ * Antrenman bilgisi, saldıran k tarafında: son temasın avantajı (+/− kare) ve savunanın kaçılabilir boşluğu
+ * ("ARA: n kare"; gerçek komboda yok). Boş dizgi: gösterilmez.
+ */
+export function trainingInfo(s: FightState, k: 0 | 1): { readonly adv: string; readonly gap: string } {
+  if (!s.training) return { adv: '', gap: '' };
+  const me = s.fighters[k];
+  const other = s.fighters[k === 0 ? 1 : 0];
+  const fresh = (at: number): boolean => at >= 0 && s.frame - at <= INFO_LINGER;
+  const adv = me.adv !== NO_ADV && fresh(me.advAt) ? `${me.adv >= 0 ? '+' : '−'}${Math.abs(me.adv)}` : '';
+  const gap = other.gap > 0 && fresh(other.gapAt) ? `ARA: ${other.gap} kare` : '';
+  return { adv, gap };
+}
+
 /** Kombo bittikten sonra sayacın ekranda kalma süresi (çizim karesi). */
 const COMBO_LINGER = 70;
 /** Hasar izi kombo bitince bu hızla erir (% / çizim karesi). */
@@ -29,6 +46,9 @@ interface Side {
   readonly combo: HTMLElement;
   readonly comboCount: HTMLElement;
   readonly comboDamage: HTMLElement;
+  readonly info: HTMLElement;
+  readonly infoAdv: HTMLElement;
+  readonly infoGap: HTMLElement;
   trailPct: number;
   /** son yazılan ölçekler (değişmedikçe stil dizgisi üretilmez) */
   fillShown: number;
@@ -77,7 +97,14 @@ function side(p: 1 | 2, root: HTMLElement): Side {
   }
   power.append(el('span', { class: 'ds-power__level' }, '0'), stocks);
 
-  root.append(portrait, health, combo, power);
+  // Antrenman bilgisi: avantaj ve kaçılabilir boşluk (kombo alanının altında)
+  const info = el('div', { class: `hud__bilgi hud__bilgi--p${p}`, 'data-testid': `bilgi-p${p}` });
+  const infoAdv = el('span', { class: 'hud__avantaj', 'data-testid': `avantaj-p${p}` });
+  const infoGap = el('span', { class: 'hud__ara', 'data-testid': `ara-p${p}` });
+  info.append(infoAdv, infoGap);
+  info.hidden = true;
+
+  root.append(portrait, health, combo, info, power);
   return {
     health,
     fill,
@@ -87,6 +114,9 @@ function side(p: 1 | 2, root: HTMLElement): Side {
     combo,
     comboCount,
     comboDamage,
+    info,
+    infoAdv,
+    infoGap,
     trailPct: 100,
     fillShown: -1,
     trailShown: -1,
@@ -156,6 +186,14 @@ export function createHud(stage: HTMLElement): Hud {
       setText(ui.comboDamage, `%${Math.round((100 * other.comboDamage) / def(s, k === 0 ? 1 : 0).health)} hasar`);
     } else if (ui.comboLeft > 0) ui.comboLeft -= 1;
     ui.combo.hidden = ui.comboLeft === 0;
+
+    const t = trainingInfo(s, k);
+    setText(ui.infoAdv, t.adv);
+    setText(ui.infoGap, t.gap);
+    ui.infoAdv.classList.toggle('is-eksi', t.adv.startsWith('−'));
+    ui.infoAdv.hidden = t.adv === '';
+    ui.infoGap.hidden = t.gap === '';
+    ui.info.hidden = t.adv === '' && t.gap === '';
   }
 
   return {

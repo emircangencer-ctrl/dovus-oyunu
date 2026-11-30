@@ -402,6 +402,11 @@ export function createFightScreen(ctx: ScreenCtx, mode: Mode): Screen {
     galibiyet: sim.wins,
     kazanan: sim.winner,
     sure: sim.timer,
+    // dövüşçü ayrıntısı (testler): konum (taban pikseli), saldırı sırası, temas, kombo sayacı
+    x: [Math.round(sim.fighters[0].x / 256), Math.round(sim.fighters[1].x / 256)],
+    vurus: [sim.fighters[0].attack, sim.fighters[1].attack],
+    temas: [sim.fighters[0].contact, sim.fighters[1].contact],
+    kombo: [sim.fighters[0].combo, sim.fighters[1].combo],
   });
 
   return {
