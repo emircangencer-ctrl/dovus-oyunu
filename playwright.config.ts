@@ -18,7 +18,14 @@ export default defineConfig({
   projects: [
     {
       name: 'chromium',
-      use: { ...devices['Desktop Chrome'], launchOptions: chromiumPath ? { executablePath: chromiumPath } : {} },
+      use: {
+        ...devices['Desktop Chrome'],
+        // ekran kartı olmayan makinelerde (CI) WebGL yazılımla çalışsın
+        launchOptions: {
+          ...(chromiumPath ? { executablePath: chromiumPath } : {}),
+          args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'],
+        },
+      },
     },
     { name: 'firefox', use: { ...devices['Desktop Firefox'] } },
   ],
