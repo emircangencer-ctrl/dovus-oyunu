@@ -137,6 +137,9 @@ export function createFightScreen(ctx: ScreenCtx, mode: Mode): Screen {
   // ---- Girdi ----
   const kbDown = new Set<string>();
   let kbEdges: string[] = [];
+  /** Dövüş girdisi için basışlar: bir oyun adımı onları okuyana dek saklanır. Ekran 60 Hz'den hızlıysa bazı çizim
+   *  karelerinde adım olmaz; kısa dokunuş o karede kaybolmasın. */
+  let stepEdges: string[] = [];
   let kbNav: string[] = [];
   window.addEventListener(
     'keydown',
@@ -146,6 +149,7 @@ export function createFightScreen(ctx: ScreenCtx, mode: Mode): Screen {
       if (!e.repeat) {
         kbDown.add(e.code);
         kbEdges.push(e.code);
+        stepEdges.push(e.code);
       }
       kbNav.push(e.code);
     },
@@ -213,7 +217,7 @@ export function createFightScreen(ctx: ScreenCtx, mode: Mode): Screen {
   const bitsOf = (seat: Seat | null): number => {
     if (seat === null || seat === 'kukla') return 0;
     // Bu karede basılıp bırakılan tuş da sayılır (çok kısa dokunuş kaybolmasın).
-    if (seat === 'klavye') return keyboardBits(kbEdges.length ? new Set([...kbDown, ...kbEdges]) : kbDown);
+    if (seat === 'klavye') return keyboardBits(stepEdges.length ? new Set([...kbDown, ...stepEdges]) : kbDown);
     const pad = padNow[padIndex(seat)];
     return pad ? padBits(pad) : 0;
   };
@@ -363,6 +367,7 @@ export function createFightScreen(ctx: ScreenCtx, mode: Mode): Screen {
           prev = sim;
           sim = step(sim, inputs);
           acc -= FRAME_MS;
+          stepEdges = [];
         }
         if (!training && sim.phase === PHASE.MATCH_END && sim.phaseFrame >= END_MENU_AFTER) openEnd();
       }
@@ -379,6 +384,8 @@ export function createFightScreen(ctx: ScreenCtx, mode: Mode): Screen {
     stage.classList.toggle('is-menu', phase === 'durak' || phase === 'son');
     last = phase === 'dovus' ? t : 0;
     kbEdges = [];
+    // dövüş dışında (katılma, duraklatma) bekleyen basış dövüşe taşınmasın
+    if (phase !== 'dovus') stepEdges = [];
     kbNav = [];
 
     // çizim: son iki adım arasında ara değerleme (dövüş sürerken), duraklatmada son adım
