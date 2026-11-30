@@ -64,7 +64,7 @@ export interface SpriteRenderer {
   readonly stats: RenderStats;
   /** ekran kartının adı; yedek çizicide "Canvas 2D" */
   readonly gpuName: string;
-  /** çizim yazılımla mı (ekran kartı yok ya da devre dışı): kalite en alttan başlar */
+  /** çizim yazılımla mı (ekran kartı yok ya da devre dışı; yedek 2D çizici de sayılır): kalite en alttan başlar */
   readonly software: boolean;
   /** Yeni kare: ekranı siyaha temizle. w×h mantıksal koordinat alanı tuvalin tamamına yayılır. */
   begin(w: number, h: number): void;

@@ -5,6 +5,9 @@ const chromiumPath = process.env.PW_CHROMIUM_PATH;
 // Verilirse testler yayındaki adrese karşı çalışır ve yerel sunucu açılmaz (duman testi).
 const remoteUrl = process.env.E2E_BASE_URL;
 
+/** CI'da ölçüm, iki tarayıcının bütün testlerinden sonra; yerelde yalnızca seçilen tarayıcıdan sonra. */
+const afterAll = (own: string): string[] => (process.env.CI ? ['chromium', 'firefox'] : [own]);
+
 const chromiumUse = {
   ...devices['Desktop Chrome'],
   // ekran kartı olmayan makinelerde (CI) WebGL yazılımla çalışsın
