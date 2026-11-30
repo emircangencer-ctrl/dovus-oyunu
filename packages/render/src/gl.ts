@@ -158,7 +158,15 @@ export class GlRenderer implements SpriteRenderer {
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
     this.white = { tex: t, w: 1, h: 1, flipY: false };
     this.timer = GpuTimer.create(gl);
+    const info = gl.getExtension('WEBGL_debug_renderer_info');
+    this.gpuName = String(info ? gl.getParameter(info.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER));
+    this.software = /swiftshader|llvmpipe|softpipe|software|basic render/i.test(this.gpuName);
   }
+
+  /** ekran kartının adı (sürücünün bildirdiği) */
+  readonly gpuName: string;
+  /** çizim yazılımla mı (gerçek ekran kartı yok) */
+  readonly software: boolean;
 
   get stats(): RenderStats {
     return this.s;

@@ -21,6 +21,8 @@ export interface QualityOpts {
   readonly maxUpWait: number;
   /** bundan uzun örnekler (sekme gizlenmesi, hata ayıklama) yok sayılır */
   readonly ignoreAbove: number;
+  /** başlangıç kademesi (0 en iyi); yazılımla çizen cihazda en alttan başlanır */
+  readonly startLevel: number;
 }
 
 const DEFAULTS: QualityOpts = {
@@ -32,6 +34,7 @@ const DEFAULTS: QualityOpts = {
   failWithin: 600,
   maxUpWait: 3600,
   ignoreAbove: 250,
+  startLevel: 0,
 };
 
 const OVER = 1;
@@ -54,6 +57,7 @@ export class QualityController {
     this.o = { ...DEFAULTS, ...opts };
     this.ring = new Uint8Array(this.o.window);
     this.wait = this.o.upWait;
+    this.level = Math.max(0, Math.min(this.o.levels.length - 1, this.o.startLevel));
   }
 
   get scale(): number {

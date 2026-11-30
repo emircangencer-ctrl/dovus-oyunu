@@ -19,22 +19,19 @@ test('görsel kanıt sayfası çalışır: yürüme, vuruş, boy, renk ve çizim
   test.skip(!(await read()).webgl, 'Bu test tarayıcısında WebGL2 yok');
   expect((await read()).size).toBe('buyuk');
   await page.keyboard.down('ArrowRight');
-  await page.waitForTimeout(300);
-  expect((await read()).anim).toBe('yuru_ileri');
+  // yazılımla çizen test tarayıcısında kareler yavaş: sabit bekleme yerine durum gelene kadar yokla
+  await expect.poll(async () => (await read()).anim, { timeout: 10_000 }).toBe('yuru_ileri');
   await page.waitForTimeout(2500);
   await page.keyboard.up('ArrowRight');
   await page.keyboard.press('KeyU');
-  await page.waitForTimeout(700);
-  expect((await read()).hits).toBeGreaterThan(0);
+  await expect.poll(async () => (await read()).hits, { timeout: 10_000 }).toBeGreaterThan(0);
   await page.keyboard.press('KeyL');
-  await page.waitForTimeout(2500);
-  expect((await read()).hits).toBeGreaterThan(1);
+  await expect.poll(async () => (await read()).hits, { timeout: 15_000 }).toBeGreaterThan(1);
   await page.keyboard.press('Digit1');
   await page.keyboard.press('KeyP');
   await page.keyboard.press('KeyG');
-  await page.waitForTimeout(150);
-  expect((await read()).size).toBe('kucuk');
-  expect((await read()).pixel).toBe(true);
+  await expect.poll(async () => (await read()).size, { timeout: 10_000 }).toBe('kucuk');
+  await expect.poll(async () => (await read()).pixel, { timeout: 10_000 }).toBe(true);
   await expect(page.locator('[data-kanit-bilgi]')).toContainText('KÜÇÜK');
   expect(errors).toEqual([]);
 });

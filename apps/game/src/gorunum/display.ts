@@ -27,7 +27,8 @@ export function createDisplay(canvas: HTMLCanvasElement, opts: { force2d?: boole
   const renderer = createRenderer(canvas, { force2d: opts.force2d });
   const el = renderer.canvas;
   // kaçırılan tazeleme ölçüsünde (bütçe 1,5 aralık) küçük titremeler yükseltmeyi engellemesin
-  const quality = new QualityController({ upRatio: 0.75 });
+  // yazılımla çizen cihazda (ekran kartı yok/engelli) en düşük çözünürlükten başla; güç yeterse kendisi yükselir
+  const quality = new QualityController({ upRatio: 0.75, startLevel: renderer.software ? 3 : 0 });
   const intervals = new FrameStats(120);
   const size = { width: el.width, height: el.height };
   let deviceW = el.width;
@@ -127,6 +128,8 @@ export function createDisplay(canvas: HTMLCanvasElement, opts: { force2d?: boole
     fps: Math.round(intervals.fps),
     p99: Math.round(intervals.p99 * 10) / 10,
     vsyncMs: Math.round(vsyncMs * 100) / 100,
+    gpu: renderer.gpuName,
+    software: renderer.software,
     backing: [size.width, size.height],
   });
   return display;

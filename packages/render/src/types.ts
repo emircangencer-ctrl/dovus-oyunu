@@ -62,6 +62,10 @@ export interface SpriteRenderer {
   /** çizimin yapıldığı tuval (yedeğe geçerken yenisiyle değişmiş olabilir) */
   readonly canvas: HTMLCanvasElement;
   readonly stats: RenderStats;
+  /** ekran kartının adı; yedek çizicide "Canvas 2D" */
+  readonly gpuName: string;
+  /** çizim yazılımla mı (ekran kartı yok ya da devre dışı): kalite en alttan başlar */
+  readonly software: boolean;
   /** Yeni kare: ekranı siyaha temizle, çizim alanı w×h. */
   begin(w: number, h: number): void;
   /** Kareyi bitir (bekleyen çizimleri gönder, ölçümü kapat). */

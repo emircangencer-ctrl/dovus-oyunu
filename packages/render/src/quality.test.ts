@@ -64,6 +64,12 @@ describe('QualityController', () => {
     expect(feed(q, 400, 4)).toBe(1);
   });
 
+  it('istenirse düşük kademeden başlar (yazılımla çizen cihaz) ve oradan yükselebilir', () => {
+    const q = new QualityController({ startLevel: 3 });
+    expect(q.scale).toBe(0.55);
+    expect(feed(q, 400, 4)).toBe(0.7);
+  });
+
   it('reset tam kaliteye döner', () => {
     const q = new QualityController();
     feed(q, 200, 30);

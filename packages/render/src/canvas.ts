@@ -19,6 +19,8 @@ const MAX_TINTS = 96;
 
 export class CanvasRenderer implements SpriteRenderer {
   readonly kind = 'canvas2d' as const;
+  readonly gpuName = 'Canvas 2D';
+  readonly software = false;
   private readonly main: CanvasRenderingContext2D;
   private g: CanvasRenderingContext2D;
   private readonly s: { calls: number; quads: number; uploads: number; gpuMs: number | null } = {
