@@ -56,6 +56,17 @@ export type QuadOpts = {
   tint?: Rgb | null;
 };
 
+export type SpriteOpts = {
+  /** dönüş (radyan, merkez etrafında) */
+  rot?: number;
+  alpha?: number;
+  flip?: boolean;
+  /** renk çarpanı 0..1 */
+  rgb?: Rgb;
+  /** 1: normal örtme, 0: tamamen ışık gibi eklenir */
+  cover?: number;
+};
+
 export class Gl {
   readonly gl: WebGL2RenderingContext;
   private readonly uRes: WebGLUniformLocation | null;
@@ -266,6 +277,64 @@ export class Gl {
   /** Bütün dokuyu çiz. */
   image(t: Tex, dx: number, dy: number, o: QuadOpts = {}): void {
     this.quad(t, 0, 0, t.w, t.h, dx, dy, t.w, t.h, o);
+  }
+
+  /**
+   * Dokudan bir parçayı merkezi (cx,cy) olacak şekilde w×h boyutunda, rot radyan döndürerek çiz.
+   * rgb: renk çarpanı; cover: 1 normal örtme, 0'a indikçe ışık gibi üstüne eklenir (karışım durumu değişmez).
+   */
+  sprite(
+    t: Tex,
+    sx: number,
+    sy: number,
+    sw: number,
+    sh: number,
+    cx: number,
+    cy: number,
+    w: number,
+    h: number,
+    o: SpriteOpts = {},
+  ): void {
+    const hw = w / 2;
+    const hh = h / 2;
+    const ext = Math.abs(hw) + Math.abs(hh);
+    if (cx - ext > this.resW || cy - ext > this.resH || cx + ext < 0 || cy + ext < 0) return;
+    this.state(t, null, false);
+    const a = o.alpha ?? 1;
+    const c = o.rgb;
+    const r = c ? c[0] * a : a;
+    const g = c ? c[1] * a : a;
+    const b = c ? c[2] * a : a;
+    const al = a * (o.cover ?? 1);
+    const cs = Math.cos(o.rot ?? 0);
+    const sn = Math.sin(o.rot ?? 0);
+    let u0 = sx / t.w;
+    let u1 = (sx + sw) / t.w;
+    if (o.flip) [u0, u1] = [u1, u0];
+    const v0 = sy / t.h;
+    const v1 = (sy + sh) / t.h;
+    const d = this.data;
+    const off = this.n * 4 * FLOATS;
+    for (let i = 0; i < 4; i++) {
+      const k = off + i * FLOATS;
+      const right = i === 1 || i === 2;
+      const bottom = i >= 2;
+      const lx = right ? hw : -hw;
+      const ly = bottom ? hh : -hh;
+      d[k] = cx + lx * cs - ly * sn;
+      d[k + 1] = cy + lx * sn + ly * cs;
+      d[k + 2] = right ? u1 : u0;
+      d[k + 3] = bottom ? v1 : v0;
+      d[k + 4] = r;
+      d[k + 5] = g;
+      d[k + 6] = b;
+      d[k + 7] = al;
+      d[k + 8] = 0;
+      d[k + 9] = 0;
+      d[k + 10] = 0;
+      d[k + 11] = 0;
+    }
+    this.n++;
   }
 
   /** Düz renkli dikdörtgen (r,g,b 0..1). */

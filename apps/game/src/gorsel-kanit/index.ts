@@ -8,7 +8,7 @@
  * 2D katmanda çizilir (yalnızca efekt varken).
  */
 import { type Anim, COLORS, type FighterSet, loadFighter } from './assets';
-import { burst, drawEffect, type Effect, stepEffects } from './effects';
+import { bakeFx, burst, drawEffect, type Effect, stepEffects } from './effects';
 import { Gl } from './gl';
 import { glowCanvas, loadStage } from './stage';
 
@@ -110,17 +110,13 @@ export async function startShowcase(canvas: HTMLCanvasElement, _ui: HTMLElement)
   const glCanvas = document.createElement('canvas');
   glCanvas.width = SW;
   glCanvas.height = SH;
-  const fxCanvas = document.createElement('canvas');
-  fxCanvas.width = SW;
-  fxCanvas.height = SH;
-  fxCanvas.style.pointerEvents = 'none';
   const overlay = document.createElement('div');
   overlay.className = 'kanit-katman';
   overlay.innerHTML = `<div class="kanit-bilgi" data-kanit-bilgi></div>
     <div class="kanit-yardim">← → yürü · →→ atıl · U hafif yumruk · I ağır yumruk · K ağır tekme · L özel hareket · 1 2 3 boy · P renk · G çizim (HD / piksel)</div>`;
-  document.body.append(glCanvas, fxCanvas, overlay);
-  fit([glCanvas, fxCanvas], overlay);
-  window.addEventListener('resize', () => fit([glCanvas, fxCanvas], overlay));
+  document.body.append(glCanvas, overlay);
+  fit([glCanvas], overlay);
+  window.addEventListener('resize', () => fit([glCanvas], overlay));
   const info = overlay.querySelector<HTMLElement>('[data-kanit-bilgi]');
   const hook = window as unknown as { __kanit: unknown };
 
@@ -135,9 +131,6 @@ export async function startShowcase(canvas: HTMLCanvasElement, _ui: HTMLElement)
   // sürücü sıfırlanırsa sayfayı tazele
   glCanvas.addEventListener('webglcontextlost', (e) => e.preventDefault());
   glCanvas.addEventListener('webglcontextrestored', () => location.reload());
-  const fxc = fxCanvas.getContext('2d');
-  if (!fxc) throw new Error('2D bağlam yok');
-  const fx: CanvasRenderingContext2D = fxc;
 
   const [stage, fighters] = await Promise.all([loadStage(gl), loadFighter(gl)]);
   const fs: FighterSet = fighters;
@@ -154,6 +147,7 @@ export async function startShowcase(canvas: HTMLCanvasElement, _ui: HTMLElement)
     ]),
   );
   const pixTarget = gl.target(512);
+  const fxAtlas = bakeFx(gl);
 
   let size: Size = 'buyuk';
   let pixelMode = false;
@@ -170,7 +164,6 @@ export async function startShowcase(canvas: HTMLCanvasElement, _ui: HTMLElement)
   let hits = 0;
   let lastFwdTap = -100;
   let dashing = false;
-  let fxDirty = false;
 
   const keys = new Set<string>();
   const pressed = new Set<string>();
@@ -381,18 +374,16 @@ export async function startShowcase(canvas: HTMLCanvasElement, _ui: HTMLElement)
       drawFighter(p1, x1, cam, ox, oy);
       drawFighter(p2, x2, cam, ox, oy);
     }
+    // vuruş efektleri de ekran kartında, tek dokudan
+    for (const e of effects) drawEffect(gl, fxAtlas, e, cam - ox, a);
     gl.image(hud, 0, 0);
     if (flash > 0) gl.rect(0, 0, SW, SH, 1, 0.97, 0.86, flash / 14);
     gl.flush();
-    // vuruş efektleri: yalnızca efekt varken ayrı saydam katmanda
-    if (effects.length || fxDirty) {
-      fx.clearRect(0, 0, SW, SH);
-      for (const e of effects) drawEffect(fx, e, cam - ox);
-      fxDirty = effects.length > 0;
-    }
   }
 
   let acc = 0;
+  /** test ve inceleme için: oyunu dondur (çizim sürer) */
+  let paused = false;
   let last = performance.now();
   let infoText = '';
   let fpsShown = 0;
@@ -407,6 +398,7 @@ export async function startShowcase(canvas: HTMLCanvasElement, _ui: HTMLElement)
       fpsFrames = 0;
       fpsT0 = now;
     }
+    if (paused) acc = 0;
     while (acc >= STEP_MS) {
       update();
       acc -= STEP_MS;
@@ -439,6 +431,12 @@ export async function startShowcase(canvas: HTMLCanvasElement, _ui: HTMLElement)
     },
     get fps() {
       return fpsShown;
+    },
+    get paused() {
+      return paused;
+    },
+    set paused(v: boolean) {
+      paused = v;
     },
     /** Ölçüm: n kare çiz, her karede ekran kartının bitirmesini bekle; kare başına ortalama ms ve çizim çağrısı. */
     bench(n: number) {
