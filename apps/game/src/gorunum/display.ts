@@ -21,8 +21,6 @@ export interface Display {
   end(): void;
   /** Döngüsü olmayan ekranlar (menüler): tuvali tek renge boya; boyut değişirse yeniden boyar. */
   still(color: Rgb): void;
-  /** Ölçüm için: ekranın yalnızca çizim işi (w,h tampon); ekran kapanınca null. */
-  setBenchScene(draw: ((w: number, h: number) => void) | null): void;
 }
 
 export function createDisplay(canvas: HTMLCanvasElement, opts: { force2d?: boolean } = {}): Display {
@@ -60,7 +58,6 @@ export function createDisplay(canvas: HTMLCanvasElement, opts: { force2d?: boole
   });
 
   let stillColor: Rgb | null = null;
-  let benchScene: ((w: number, h: number) => void) | null = null;
 
   function paintStill(): void {
     if (!stillColor) return;
@@ -86,9 +83,6 @@ export function createDisplay(canvas: HTMLCanvasElement, opts: { force2d?: boole
       deviceH = Math.max(1, Math.round(height));
       apply();
       paintStill();
-    },
-    setBenchScene(draw) {
-      benchScene = draw;
     },
     still(color) {
       stillColor = color;
@@ -138,23 +132,6 @@ export function createDisplay(canvas: HTMLCanvasElement, opts: { force2d?: boole
     software: renderer.software,
     backing: [size.width, size.height],
   });
-  /** Ölçüm: n kare çiz, her karede ekran kartının bitirmesini bekle; kare başına ortalama ms (tam kalitede de dener). */
-  (window as unknown as { __perfBench?: (n: number) => unknown }).__perfBench = (n: number) => {
-    if (!benchScene) return { hata: 'ölçülecek dövüş ekranı yok' };
-    const run = (): number => {
-      const t0 = performance.now();
-      for (let i = 0; i < n; i++) {
-        renderer.begin(size.width, size.height);
-        benchScene?.(size.width, size.height);
-        renderer.end();
-        renderer.finish();
-      }
-      return (performance.now() - t0) / n;
-    };
-    run(); // ısınma
-    const ms = run();
-    return { ms: Math.round(ms * 100) / 100, calls: renderer.stats.calls, backing: [size.width, size.height] };
-  };
   return display;
 }
 
