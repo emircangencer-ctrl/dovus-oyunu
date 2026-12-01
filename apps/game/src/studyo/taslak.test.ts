@@ -18,6 +18,13 @@ describe('taslak deposu', () => {
     expect(await s.load('pehlivan')).toBeNull();
   });
 
+  test('anında kayıt (sayfa kapanırken): eşzamanlı yazılır, sonraki yüklemede gelir', async () => {
+    const s = memoryStore();
+    const p = pack();
+    s.saveNow({ ...p, version: 7 });
+    expect((await s.load('pehlivan'))?.version).toBe(7);
+  });
+
   test('saklanan taslak geçersizse yok sayılır (yerleşik paket açılır)', async () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
     const s = memoryStore();

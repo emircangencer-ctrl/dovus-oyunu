@@ -482,7 +482,22 @@ export function createEditor(id: string, ctx: StudioCtx): StudioScreen {
 
   // ---------- düzenleme, kayıt, doğrulama ----------
   let saveTimer = 0;
+  /** yazılmamış düzenleme var (kayıt bekliyor ya da sürüyor) */
   let dirty = false;
+  /** her düzenlemede artar; yalnız en son düzenlemenin kaydı "kaydedildi" der */
+  let edits = 0;
+  /** bekleyen düzenlemeyi hemen yazar (sayfadan çıkarken, ekran kapanırken) */
+  const flush = (): void => {
+    const p = hist?.current;
+    if (!p || !dirty) return;
+    clearTimeout(saveTimer);
+    const mine = edits;
+    void ctx.store.save(p).then(() => {
+      if (mine !== edits) return;
+      dirty = false;
+      if (!stopped) setText(saved, `Kaydedildi · ${clock()}`);
+    });
+  };
   let checkTimer = 0;
   const clock = (): string => {
     const d = new Date();
@@ -496,12 +511,8 @@ export function createEditor(id: string, ctx: StudioCtx): StudioScreen {
     clearTimeout(saveTimer);
     if (save) {
       dirty = true;
-      saveTimer = window.setTimeout(() => {
-        dirty = false;
-        void ctx.store.save(p).then(() => {
-          if (!stopped) setText(saved, `Kaydedildi · ${clock()}`);
-        });
-      }, 400);
+      edits++;
+      saveTimer = window.setTimeout(flush, 250);
     }
     clearTimeout(checkTimer);
     checkTimer = window.setTimeout(() => {
@@ -620,6 +631,7 @@ export function createEditor(id: string, ctx: StudioCtx): StudioScreen {
       if (stopped || !builtin) return;
       hist = createHistory(builtin);
       dirty = false;
+      edits++;
       setText(saved, 'Yerleşik paket');
       changed(false);
     });
@@ -644,6 +656,17 @@ export function createEditor(id: string, ctx: StudioCtx): StudioScreen {
     else if (e.key === 'Escape') ctx.nav.karakterler();
   };
   window.addEventListener('keydown', onKey);
+  // sayfa kapanır/yenilenir ya da sekme gizlenirse bekleyen düzenleme kaybolmasın
+  const onHide = (): void => {
+    if (document.visibilityState === 'hidden') flush();
+  };
+  // sayfa kapanırken IndexedDB'nin bitmesi beklenemez: eşzamanlı yazılır
+  const onLeave = (): void => {
+    const p = hist?.current;
+    if (p && dirty) ctx.store.saveNow(p);
+  };
+  window.addEventListener('pagehide', onLeave);
+  document.addEventListener('visibilitychange', onHide);
 
   (window as unknown as { __studyo?: () => unknown }).__studyo = () => ({
     hareket: pTitle.textContent,
@@ -651,6 +674,7 @@ export function createEditor(id: string, ctx: StudioCtx): StudioScreen {
     oynuyor: playing,
     cizici: view.kind,
     kombolar: vChip.textContent,
+    kayitli: !dirty,
   });
 
   // ---------- yükleme ----------
@@ -677,12 +701,12 @@ export function createEditor(id: string, ctx: StudioCtx): StudioScreen {
       stopped = true;
       playing = false;
       cancelAnimationFrame(raf);
-      clearTimeout(saveTimer);
-      clearTimeout(checkTimer);
       // bekleyen kayıt varsa hemen yaz
-      const p = hist?.current;
-      if (p && dirty) void ctx.store.save(p);
+      flush();
+      clearTimeout(checkTimer);
       validator.stop();
+      window.removeEventListener('pagehide', onLeave);
+      document.removeEventListener('visibilitychange', onHide);
       view.release();
       window.removeEventListener('keydown', onKey);
     },

@@ -33,7 +33,7 @@ test('pehlivan kartı: hazır hareket sayısı ve kombolar', async ({ page }) =>
   await expect(card).toContainText('3 / 3 gerçek', { timeout: 30_000 });
 });
 
-type Hook = { hareket: string; adim: number; oynuyor: boolean; cizici: string; kombolar: string };
+type Hook = { hareket: string; adim: number; oynuyor: boolean; cizici: string; kombolar: string; kayitli: boolean };
 const hook = (page: Page): Promise<Hook> =>
   page.evaluate(() => (window as unknown as { __studyo: () => Hook }).__studyo());
 
@@ -68,6 +68,19 @@ test('düzenleyici: başlangıç değişir, taslağa yazılır, geri alınır, y
   await page.keyboard.press('Control+Shift+z');
   await expect(value(page, 'startup')).toHaveValue('8');
   await expect(page.getByTestId('kayit')).toContainText('Kaydedildi');
+  await expect.poll(async () => (await hook(page)).kayitli).toBe(true);
+  await page.reload();
+  await expect(page.getByTestId('kart-pehlivan')).toContainText('TASLAK');
+  await openEditor(page, 'Ağır Yumruk');
+  await expect(value(page, 'startup')).toHaveValue('8');
+});
+
+test('düzenleyici: düzenlemeden hemen sonra sayfa yenilense de değişiklik kaybolmaz', async ({ page }) => {
+  await enter(page);
+  await openEditor(page, 'Ağır Yumruk');
+  await expect(value(page, 'startup')).toHaveValue('7');
+  await page.getByRole('button', { name: 'Başlangıç artır' }).click();
+  await expect(value(page, 'startup')).toHaveValue('8');
   await page.reload();
   await expect(page.getByTestId('kart-pehlivan')).toContainText('TASLAK');
   await openEditor(page, 'Ağır Yumruk');
@@ -114,10 +127,16 @@ test('düzenleyici: yer tutucu hareket uyarı gösterir, kare verisi yine düzen
   await expect(value(page, 'startup')).toHaveValue('6');
 });
 
-test('düzenleyici: kare ekran kartında çizilir; oynat ilerletir, dur durdurur', async ({ page }) => {
+test('düzenleyici: kare ekran kartında çizilir (yoksa yedek çizici); oynat ilerletir, dur durdurur', async ({
+  page,
+  browserName,
+}) => {
   await enter(page);
   await openEditor(page, 'Bekle');
-  await expect.poll(async () => (await hook(page)).cizici).toBe('webgl2');
+  // Chromium'da ekran kartı (SwiftShader); CI Firefox'unda WebGL2 yok, yedek 2D çizici
+  await expect
+    .poll(async () => (await hook(page)).cizici)
+    .toMatch(browserName === 'chromium' ? /^webgl2$/ : /^(webgl2|canvas2d)$/);
   await page.getByRole('button', { name: 'Oynat' }).click();
   const a = (await hook(page)).adim;
   await expect.poll(async () => (await hook(page)).adim, { timeout: 5000 }).not.toBe(a);

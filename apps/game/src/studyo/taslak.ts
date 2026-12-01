@@ -7,6 +7,8 @@ import { type CharPack, checkPack } from '../karakter/paket';
 export interface DraftStore {
   load(id: string): Promise<CharPack | null>;
   save(p: CharPack): Promise<void>;
+  /** Eşzamanlı kayıt: sayfa kapanırken (IndexedDB'nin bitmesi beklenemez); sonraki yükleme bunu alır. */
+  saveNow(p: CharPack): void;
   remove(id: string): Promise<void>;
 }
 
@@ -32,11 +34,17 @@ export function memoryStore(): DraftStore {
     async save(p) {
       m.set(p.id, JSON.stringify(p));
     },
+    saveNow(p) {
+      m.set(p.id, JSON.stringify(p));
+    },
     async remove(id) {
       m.delete(id);
     },
   };
 }
+
+/** Sayfa kapanırken yazılan taslağın yeri (localStorage eşzamanlıdır). */
+const journalKey = (id: string): string => `studyo:taslak:${id}`;
 
 /** Tarayıcıda IndexedDB: veritabanı `sysko-studyo`, nesne deposu `taslak`, anahtar paket kimliği. */
 export function idbStore(dbName = 'sysko-studyo'): DraftStore {
@@ -58,17 +66,49 @@ export function idbStore(dbName = 'sysko-studyo'): DraftStore {
       req.onerror = () => reject(req.error);
     });
   };
-  return {
+  const readJournal = (id: string): unknown => {
+    try {
+      const t = localStorage.getItem(journalKey(id));
+      return t === null ? undefined : JSON.parse(t);
+    } catch {
+      return undefined;
+    }
+  };
+  const dropJournal = (id: string): void => {
+    try {
+      localStorage.removeItem(journalKey(id));
+    } catch {
+      /* yok */
+    }
+  };
+  const store: DraftStore = {
     async load(id) {
+      // sayfa kapanırken yazılan taslak en yenisidir: veritabanına taşınır
+      const j = readJournal(id);
+      if (j !== undefined) {
+        const p = revive(j, id);
+        if (p) await store.save(p);
+        dropJournal(id);
+        if (p) return p;
+      }
       return revive(await run('readonly', (s) => s.get(id)), id);
     },
     async save(p) {
       await run('readwrite', (s) => s.put(JSON.parse(JSON.stringify(p)), p.id));
     },
+    saveNow(p) {
+      try {
+        localStorage.setItem(journalKey(p.id), JSON.stringify(p));
+      } catch {
+        void store.save(p);
+      }
+    },
     async remove(id) {
+      dropJournal(id);
       await run('readwrite', (s) => s.delete(id));
     },
   };
+  return store;
 }
 
 export function exportPack(p: CharPack): string {
