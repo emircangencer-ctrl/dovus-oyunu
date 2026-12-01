@@ -1,5 +1,6 @@
 import { BUTTONS, type FightState, initialState, PHASE, ROSTER, rosterIndex, step } from '@dovus/fight';
 import { artOf, chooseChars, whenArt } from '../karakter/kadro';
+import type { CharArt } from '../karakter/yukle';
 import { fxAtlas, kapadokya } from '../sahne/kaynak';
 import type { Screen, ScreenCtx } from '../screens/manager';
 import { el, setText } from '../ui/dom';
@@ -49,27 +50,60 @@ interface DeviceEvents {
   readonly nav: readonly ('yukari' | 'asagi' | 'sec' | 'geri')[];
 }
 
+/** Oyun hızı (Stüdyo'nun Dene ekranı): `scale` 1, ½, ¼; `frozen` iken yalnız `advance` kadar adım oynanır. */
+export type Tempo = { scale: number; frozen: boolean; advance: number; boxes: boolean };
+
+/** Dövüş ekranını başka bir yerden (Stüdyo) açmak için; hiçbiri verilmezse oyunun kendi davranışı. */
+export interface FightOptions {
+  /** dövüşçüler (kadro sırası); verilmezse adres satırından */
+  readonly chars?: readonly [number, number];
+  /** çizimler; verilirse kadronun çizimleri yerine (sonradan `setArt` ile değişir) */
+  readonly arts?: readonly [CharArt | null, CharArt | null];
+  /** canlı okunur: her karede bakılır */
+  readonly tempo?: Tempo;
+  /** her oyun adımından sonra */
+  onStep?(s: FightState): void;
+  /** sahneye eklenecek katman (Dene paneli) */
+  readonly overlay?: HTMLElement;
+  /** duraklatma ve maç sonu menüsünde "ANA MENÜYE DÖN" yerine */
+  readonly exitLabel?: string;
+  /** verilirse katılma atlanır: Oyuncu 1 bu cihaz, karşısında kukla */
+  readonly seat?: Device;
+  /** çıkış seçilince (yoksa ana menü) */
+  onExit?(): void;
+}
+
+export type FightScreen = Screen & { setArt(i: 0 | 1, art: CharArt | null): void };
+
 const snapPad = (p: Gamepad): PadLike => ({
   buttons: p.buttons.map((b) => ({ pressed: b.pressed })),
   axes: [...p.axes],
 });
 
-export function createFightScreen(ctx: ScreenCtx, mode: Mode): Screen {
+export function createFightScreen(ctx: ScreenCtx, mode: Mode, opts: FightOptions = {}): FightScreen {
   const off = new AbortController();
   const training = mode === 'antrenman';
   const r = ctx.display.renderer;
   const view = createFightView(r, readFightPalette(), fxAtlas(r));
+  const exitText = opts.exitLabel ?? 'ANA MENÜYE DÖN';
+  const pauseItems = [...PAUSE_ITEMS.slice(0, 2), exitText];
+  const endItems = [END_ITEMS[0], exitText];
+  const exit = (): void => (opts.onExit ? opts.onExit() : ctx.go({ name: 'menu', at: mode }));
   // maçın dövüşçüleri ekran açılırken belirlenir (paket henüz gelmediyse kukla)
-  const chars = chooseChars(location.search, rosterIndex);
+  const chars = opts.chars ?? chooseChars(location.search, rosterIndex);
   const nameOf = (i: 0 | 1): string => ROSTER[chars[i]]?.name ?? 'KUKLA';
+  // aynı karakter iki taraftaysa ikinci oyuncu ikinci renkte
+  const colorOf = (i: 0 | 1): number => (i === 1 && chars[1] === chars[0] ? 1 : 0);
   for (const i of [0, 1] as const) {
-    // aynı karakter iki taraftaysa ikinci oyuncu ikinci renkte
-    const color = i === 1 && chars[1] === chars[0] ? 1 : 0;
+    if (opts.arts) {
+      view.setArt(i, opts.arts[i], colorOf(i));
+      continue;
+    }
     const art = artOf(chars[i]);
-    if (art) view.setArt(i, art, color);
+    if (art) view.setArt(i, art, colorOf(i));
     else
       void whenArt(chars[i]).then((a) => {
-        if (!stopped && a) view.setArt(i, a, color);
+        if (!stopped && a) view.setArt(i, a, colorOf(i));
       });
   }
   // sahne menüdeyken yüklenmeye başlamıştır; hazır değilse gelince bağlanır
@@ -132,16 +166,19 @@ export function createFightScreen(ctx: ScreenCtx, mode: Mode): Screen {
   const hintText = el('span', { class: 'ipucu' });
   hints.append(hintText);
   stage.append(join, pauseUi.root, endUi.root, hints);
+  if (opts.overlay) stage.append(opts.overlay);
   ctx.ui.append(stage);
 
   // ---- Durum ----
   let phase: Phase = 'katil';
-  let seatsState: JoinState = joinStart(mode);
+  let seatsState: JoinState = opts.seat
+    ? { ...joinStart(mode), p1: opts.seat, p2: 'kukla', ready: true }
+    : joinStart(mode);
   let sim: FightState = newMatch();
   /** bir önceki oyun adımı: çizim ikisi arasında ara değerler */
   let prev: FightState = sim;
   let names: HudNames = { p1: 'OYUNCU 1', p2: 'OYUNCU 2' };
-  let menu: ListMenu = listMenu(PAUSE_ITEMS);
+  let menu: ListMenu = listMenu(pauseItems);
   /** bu ana kadar menüde onay (Enter/×) kabul edilmez */
   let menuArmedUntil = 0;
   let pausedBy = 1;
@@ -328,10 +365,10 @@ export function createFightScreen(ctx: ScreenCtx, mode: Mode): Screen {
   function openPause(who: number): void {
     phase = 'durak';
     pausedBy = who;
-    menu = listMenu(PAUSE_ITEMS);
+    menu = listMenu(pauseItems);
     menuArmedUntil = performance.now() + MENU_ARM_MS;
     setText(pauseUi.note, `Oyuncu ${pausedBy} durdurdu`);
-    renderMenu(pauseUi, PAUSE_ITEMS);
+    renderMenu(pauseUi, pauseItems);
     pauseUi.root.hidden = false;
     hints.hidden = false;
     hintText.innerHTML =
@@ -340,10 +377,10 @@ export function createFightScreen(ctx: ScreenCtx, mode: Mode): Screen {
 
   function openEnd(): void {
     phase = 'son';
-    menu = listMenu(END_ITEMS);
+    menu = listMenu(endItems);
     menuArmedUntil = performance.now() + MENU_ARM_MS;
     setText(endUi.note, '');
-    renderMenu(endUi, END_ITEMS);
+    renderMenu(endUi, endItems);
     endUi.root.hidden = false;
     hints.hidden = false;
     hintText.innerHTML =
@@ -358,7 +395,7 @@ export function createFightScreen(ctx: ScreenCtx, mode: Mode): Screen {
 
   function menuAction(a: ListAction): void {
     if (stopped || (phase !== 'durak' && phase !== 'son')) return;
-    const items = phase === 'durak' ? PAUSE_ITEMS : END_ITEMS;
+    const items = phase === 'durak' ? pauseItems : endItems;
     const isConfirm = a === 'sec' || (typeof a === 'object' && 'tikla' in a);
     if (isConfirm && performance.now() < menuArmedUntil && typeof a !== 'object') return;
     const r = listStep(menu, a);
@@ -377,12 +414,20 @@ export function createFightScreen(ctx: ScreenCtx, mode: Mode): Screen {
     } else if (label === 'BAŞTAN BAŞLA' || label === 'RÖVANŞ') {
       closeOverlays();
       beginFight();
-    } else if (label === 'ANA MENÜYE DÖN') {
-      ctx.go({ name: 'menu', at: mode });
+    } else if (label === exitText) {
+      exit();
     }
   }
 
   // ---- Döngü ----
+  /** tek oyun adımı (girdi bu anda okunur) */
+  function advance(): void {
+    const inputs: [number, number] = [bitsOf(seatsState.p1), bitsOf(seatsState.p2)];
+    prev = sim;
+    sim = step(sim, inputs);
+    stepEdges = [];
+    opts.onStep?.(sim);
+  }
   let acc = 0;
   let last = 0;
   let raf = 0;
@@ -406,7 +451,7 @@ export function createFightScreen(ctx: ScreenCtx, mode: Mode): Screen {
         if (e.confirm) seatsState = joinStep(seatsState, { onay: e.dev });
       }
       if (seatsState.exit) {
-        ctx.go({ name: 'menu', at: mode });
+        exit();
         return;
       }
       renderJoin();
@@ -415,13 +460,17 @@ export function createFightScreen(ctx: ScreenCtx, mode: Mode): Screen {
       const pauser = evs.find((e) => e.pause && joined(e.dev));
       if (pauser) openPause(seatsState.p1 === pauser.dev ? 1 : 2);
       else {
-        if (last !== 0) acc += Math.min(t - last, MAX_CATCHUP_MS);
-        const inputs: [number, number] = [bitsOf(seatsState.p1), bitsOf(seatsState.p2)];
-        while (acc >= FRAME_MS) {
-          prev = sim;
-          sim = step(sim, inputs);
-          acc -= FRAME_MS;
-          stepEdges = [];
+        const tempo = opts.tempo;
+        if (tempo?.frozen) {
+          // kare kare: birikmiş zaman atılır, yalnız istenen adımlar oynanır
+          acc = 0;
+          for (; tempo.advance > 0; tempo.advance--) advance();
+        } else {
+          if (last !== 0) acc += Math.min(t - last, MAX_CATCHUP_MS) * (tempo?.scale ?? 1);
+          while (acc >= FRAME_MS) {
+            advance();
+            acc -= FRAME_MS;
+          }
         }
         if (!training && sim.phase === PHASE.MATCH_END && sim.phaseFrame >= END_MENU_AFTER) openEnd();
       }
@@ -443,15 +492,17 @@ export function createFightScreen(ctx: ScreenCtx, mode: Mode): Screen {
     kbNav = [];
 
     // çizim: son iki adım arasında ara değerleme (dövüş sürerken), duraklatmada son adım
-    const a = phase === 'dovus' ? Math.min(1, acc / FRAME_MS) : 1;
+    const a = phase === 'dovus' && !opts.tempo?.frozen ? Math.min(1, acc / FRAME_MS) : 1;
+    const boxes = phase !== 'katil' && (opts.tempo ? opts.tempo.boxes : training);
     const size = ctx.display.begin(t);
-    view.draw(sim, prev, a, training && phase !== 'katil', size.width, size.height);
+    view.draw(sim, prev, a, boxes, size.width, size.height);
     ctx.display.end();
     if (phase !== 'katil') hud.update(sim, names);
     raf = requestAnimationFrame(frame);
   }
 
-  renderJoin();
+  if (seatsState.ready) beginFight();
+  else renderJoin();
   raf = requestAnimationFrame(frame);
 
   // Uçtan uca testler ve hata bildirimi için okunabilir özet.
@@ -474,6 +525,9 @@ export function createFightScreen(ctx: ScreenCtx, mode: Mode): Screen {
 
   return {
     stage,
+    setArt(i, art) {
+      view.setArt(i, art, colorOf(i));
+    },
     stop() {
       stopped = true;
       off.abort();
