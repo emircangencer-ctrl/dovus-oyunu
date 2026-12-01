@@ -1,9 +1,9 @@
 import './studyo.css';
-import { el } from '../ui/dom';
 import { fitToWindow } from '../viewport/fit';
+import { createEditor } from './duzenleyici';
 import { createGate } from './giris';
 import { createCharacters } from './karakterler';
-import { type StudioCtx, type StudioNav, type StudioScreen, studioStage } from './sahne';
+import type { StudioCtx, StudioNav, StudioScreen } from './sahne';
 import { idbStore } from './taslak';
 
 /**
@@ -28,11 +28,7 @@ export function startStudio(canvas: HTMLCanvasElement, ui: HTMLElement): void {
   window.addEventListener('resize', fit);
   const nav: StudioNav = {
     karakterler: () => show(createCharacters(ctx)),
-    duzenle: () => {
-      const { stage, body } = studioStage('DÜZENLEYİCİ');
-      body.append(el('p', { class: 'st-giris-metni' }, 'Düzenleyici hazırlanıyor.'));
-      show({ stage, stop() {} });
-    },
+    duzenle: (id) => show(createEditor(id, ctx)),
   };
   const ctx: StudioCtx = { nav, store: idbStore() };
   show(createGate(() => nav.karakterler()));

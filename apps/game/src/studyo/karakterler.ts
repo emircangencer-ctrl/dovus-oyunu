@@ -3,27 +3,18 @@ import { type CharPack, KUKLA_PACK, TEX_BUDGET, textureBytes } from '../karakter
 import { fetchPack } from '../karakter/yukle';
 import { el, setText } from '../ui/dom';
 import { createValidator } from './dogrula';
+import { frameThumb } from './kirp';
 import { moveList } from './model';
 import { chip, type StudioCtx, type StudioScreen, soonButton, studioStage } from './sahne';
 
 const MB = 1024 * 1024;
 
-/** Paketin bekleme karesi: sayfa görüntüsünden CSS kırpmayla (doku yüklemeden). */
+/** Paketin bekleme karesi (CSS kırpma). */
 export function framePreview(p: CharPack, base: string, height: number): HTMLElement | null {
   const art = p.art;
   const name = art?.states.bekle;
   const step = name ? art?.anims[name]?.steps[0] : undefined;
-  const fr = step ? art?.frames[step.f] : undefined;
-  const size = fr ? art?.pageSizes[fr.p] : undefined;
-  if (!art || !fr || !size) return null;
-  const s = height / fr.h;
-  const node = el('div', { class: 'st-kare', role: 'img', 'aria-label': `${p.name} bekleme duruşu` });
-  node.style.width = `${fr.w * s}px`;
-  node.style.height = `${height}px`;
-  node.style.backgroundImage = `url(${base}sayfa_${fr.p}.webp)`;
-  node.style.backgroundSize = `${size[0] * s}px ${size[1] * s}px`;
-  node.style.backgroundPosition = `${-fr.x * s}px ${-fr.y * s}px`;
-  return node;
+  return art && step ? frameThumb(art, base, step.f, height, `${p.name} bekleme duruşu`) : null;
 }
 
 function row(label: string, value: HTMLElement | string): HTMLElement {
