@@ -91,7 +91,7 @@ export function stepAttack(a: PackAnim, t: number, atk: AttackDef, air: boolean)
 }
 
 /** Yuvanın canlandırmasını bulur; yoksa yer tutucu zinciri (bekle her pakette var). */
-function resolve(art: PackArt, slot: Slot): Slot {
+export function resolveSlot(art: PackArt, slot: Slot): Slot {
   let s: Slot | null = slot;
   while (s) {
     const name = art.states[s];
@@ -167,7 +167,7 @@ function stepOf(a: PackAnim, f: Fighter, d: FighterDef): number {
 }
 
 /** Saldırının canlandırması; yoksa aynı sınıftan ilk hazır saldırınınki, o da yoksa ilk hazır saldırınınki. */
-function attackAnim(art: PackArt, d: FighterDef, i: number): string | null {
+export function attackAnim(art: PackArt, d: FighterDef, i: number): string | null {
   const own = art.attacks[i];
   if (own && art.anims[own]) return own;
   const kind = d.attacks[i]?.kind;
@@ -206,7 +206,7 @@ export function pickFrame(p: CharPack, d: FighterDef, f: Fighter, out: Pick): Pi
     }
   }
   const want = slotOf(f);
-  const got = resolve(art, want);
+  const got = resolveSlot(art, want);
   const name = art.states[got] as string;
   const a = art.anims[name] as PackAnim;
   out.anim = a;
