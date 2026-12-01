@@ -179,3 +179,16 @@ test('ANTRENMAN: katılma tuşu dövüşe vuruş olarak taşınmaz (basılı tut
   }
   expect(hit).toBe(0);
 });
+
+test('duraklatma menüsü fareyle de seçilir (üstüne gelince düğme yeniden kurulmaz)', async ({ page }) => {
+  await openFromMenu(page, 1);
+  await page.keyboard.press('Enter');
+  await page.keyboard.press('Enter');
+  await expect(page.getByTestId('duyuru-ana')).toHaveText('DÖVÜŞ!');
+  await page.keyboard.press('Escape');
+  const item = page.getByTestId('durak').getByTestId('dovus-secenek').filter({ hasText: 'ANA MENÜYE DÖN' });
+  await item.hover();
+  await expect(item).toHaveAttribute('aria-current', 'true');
+  await item.click();
+  await expect(page.getByTestId('ana-menu')).toBeVisible();
+});

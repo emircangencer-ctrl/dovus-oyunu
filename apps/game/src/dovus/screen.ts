@@ -343,23 +343,32 @@ export function createFightScreen(ctx: ScreenCtx, mode: Mode, opts: FightOptions
     last = 0;
   }
 
+  /** Menü düğmeleri yalnız menü açılırken kurulur; odak değişince yerinde güncellenir (fare üstüne gelince düğme
+   *  yeniden kurulursa basış ile bırakış farklı düğmelere düşer ve tıklama kaybolur). */
   function renderMenu(target: { list: HTMLElement }, items: readonly string[]): void {
-    target.list.replaceChildren(
-      ...items.map((label, i) => {
-        const b = el('button', {
-          type: 'button',
-          tabindex: '-1',
-          class: `ds-menu-item${i === menu.focus ? ' is-focused' : ''}`,
-          'data-testid': 'dovus-secenek',
-        });
-        b.textContent = label;
-        if (i === menu.focus) b.setAttribute('aria-current', 'true');
-        b.addEventListener('mousedown', (e) => e.preventDefault());
-        b.addEventListener('pointerenter', () => menuAction({ odak: i }));
-        b.addEventListener('click', () => menuAction({ tikla: i }));
-        return b;
-      }),
-    );
+    const buttons = target.list.children;
+    const same = buttons.length === items.length && items.every((label, i) => buttons[i]?.textContent === label);
+    if (!same)
+      target.list.replaceChildren(
+        ...items.map((label, i) => {
+          const b = el('button', {
+            type: 'button',
+            tabindex: '-1',
+            class: 'ds-menu-item',
+            'data-testid': 'dovus-secenek',
+          });
+          b.textContent = label;
+          b.addEventListener('mousedown', (e) => e.preventDefault());
+          b.addEventListener('pointerenter', () => menuAction({ odak: i }));
+          b.addEventListener('click', () => menuAction({ tikla: i }));
+          return b;
+        }),
+      );
+    Array.from(target.list.children).forEach((b, i) => {
+      b.classList.toggle('is-focused', i === menu.focus);
+      if (i === menu.focus) b.setAttribute('aria-current', 'true');
+      else b.removeAttribute('aria-current');
+    });
   }
 
   function openPause(who: number): void {
