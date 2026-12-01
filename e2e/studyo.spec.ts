@@ -145,3 +145,121 @@ test('düzenleyici: kare ekran kartında çizilir (yoksa yedek çizici); oynat i
   await page.waitForTimeout(400);
   expect((await hook(page)).adim).toBe(b);
 });
+
+// ---------- Dene: taslak karakter gerçek dövüşte ----------
+
+type DeneHook = { son: string; kare: number; hiz: string; kombo: string | null };
+const dene = (page: Page): Promise<DeneHook> =>
+  page.evaluate(() => (window as unknown as { __studyoDene: () => DeneHook }).__studyoDene());
+
+async function openDene(page: Page): Promise<void> {
+  await page.getByTestId('kart-pehlivan').getByRole('button', { name: 'DÜZENLE' }).click();
+  await expect(page.getByTestId('hareketler')).toBeVisible();
+  await page.getByRole('button', { name: 'DENE', exact: true }).click();
+  // katılma yok: dövüş hemen başlar, panel açılır
+  await expect(page.getByTestId('dene-panel')).toBeVisible();
+  await expect
+    .poll(() => page.evaluate(() => (window as unknown as { __dovus?: () => { ekran: string } }).__dovus?.().ekran))
+    .toBe('dovus');
+}
+
+test("Dene: son hareket panelde; ayar anında uygulanır, Stüdyo'ya dönünce düzenleyicide görünür ve geri alınır", async ({
+  page,
+}) => {
+  await enter(page);
+  await openDene(page);
+  await page.keyboard.press('KeyU');
+  await expect(page.getByTestId('dene-son')).toHaveText('Hafif Yumruk');
+  await page.getByTestId('dene-panel').getByRole('button', { name: 'Başlangıç artır' }).click();
+  const toast = page.getByTestId('dene-bildirim');
+  await expect(toast).toContainText('Anında uygulandı: Hafif Yumruk başlangıcı');
+  const [, from, to] = /(\d+) → (\d+)/.exec((await toast.textContent()) ?? '') ?? [];
+  expect(Number(to)).toBe(Number(from) + 1);
+  await page.getByRole('button', { name: "STÜDYO'YA DÖN" }).click();
+  await expect(page.getByTestId('hareketler')).toBeVisible();
+  await page.getByTestId('hareketler').getByRole('button', { name: 'Hafif Yumruk', exact: true }).click();
+  await expect(value(page, 'startup')).toHaveValue(String(to));
+  await page.keyboard.press('Control+z');
+  await expect(value(page, 'startup')).toHaveValue(String(from));
+});
+
+test('Dene: ¼ hız dört kat yavaş; kare kare yalnız P ile ilerler', async ({ page }) => {
+  await enter(page);
+  await openDene(page);
+  const panel = page.getByTestId('dene-panel');
+  await panel.getByRole('button', { name: '¼' }).click();
+  const a = (await dene(page)).kare;
+  await page.waitForTimeout(1000);
+  const b = (await dene(page)).kare;
+  expect(b - a).toBeGreaterThanOrEqual(8);
+  expect(b - a).toBeLessThanOrEqual(22);
+  await panel.getByRole('button', { name: 'KARE KARE' }).click();
+  const c = (await dene(page)).kare;
+  await page.waitForTimeout(300);
+  expect((await dene(page)).kare).toBe(c);
+  await page.keyboard.press('KeyP');
+  await expect.poll(async () => (await dene(page)).kare).toBe(c + 1);
+  expect((await dene(page)).hiz).toBe('kare');
+});
+
+test('Dene: klavyeyle yapılan kombo kaydedilir, kombo olarak eklenir ve doğrulayıcı onu gerçek bulur', async ({
+  page,
+}) => {
+  test.setTimeout(90_000);
+  await enter(page);
+  await openDene(page);
+  const panel = page.getByTestId('dene-panel');
+  const add = panel.getByRole('button', { name: 'KOMBO OLARAK EKLE' });
+  await expect(add).toBeDisabled();
+  await panel.getByRole('button', { name: 'KARE KARE' }).click();
+  // Kukla Üçlüsü (U, I, J) + Ejder Yumruğu (→ ↓ ↘+U): her adım bir öncekinin temasından sonraki karede
+  const ok = await page.evaluate(async () => {
+    const w = window as unknown as {
+      __studyoDene: () => { kare: number };
+      __dovus: () => { x: [number, number]; vurus: [number, number]; temas: [number, number] };
+    };
+    const key = (type: string, code: string): boolean => window.dispatchEvent(new KeyboardEvent(type, { code }));
+    const tick = async (codes: string[]): Promise<void> => {
+      for (const c of codes) key('keydown', c);
+      const k0 = w.__studyoDene().kare;
+      key('keydown', 'KeyP');
+      key('keyup', 'KeyP');
+      while (w.__studyoDene().kare === k0) await new Promise((r) => requestAnimationFrame(r));
+      for (const c of codes) key('keyup', c);
+    };
+    for (let n = 0; n < 200 && w.__dovus().x[1] - w.__dovus().x[0] > 105; n++) await tick(['KeyD']);
+    for (let n = 0; n < 10; n++) await tick([]);
+    const plan: [string[][], number][] = [
+      [[['KeyU']], 0],
+      [[['KeyI']], 2],
+      [[['KeyJ']], 1],
+      [[['KeyD'], ['KeyS'], ['KeyS', 'KeyD', 'KeyU']], 13],
+    ];
+    for (const [frames, attack] of plan) {
+      for (const f of frames) await tick(f);
+      let n = 0;
+      while (!(w.__dovus().vurus[0] === attack && w.__dovus().temas[0] !== 0) && n++ < 120) await tick([]);
+      if (n >= 120) return `saldırı ${attack} değmedi`;
+    }
+    return 'ok';
+  });
+  expect(ok).toBe('ok');
+  await panel.getByRole('button', { name: '1×' }).click();
+  await expect(page.getByTestId('dene-kombo')).toContainText('4 vuruş', { timeout: 10_000 });
+  await expect(add).toBeEnabled();
+  await add.click();
+  await expect(page.getByTestId('dene-bildirim')).toContainText('Kombo eklendi');
+  await page.getByRole('button', { name: "STÜDYO'YA DÖN" }).click();
+  await expect(page.getByTestId('dogrulayici')).toHaveText('4 / 4 kombo gerçek', { timeout: 30_000 });
+});
+
+test("Dene: Esc menüsü Stüdyo'ya döner", async ({ page }) => {
+  await enter(page);
+  await openDene(page);
+  await page.keyboard.press('Escape');
+  const item = page.getByTestId('dovus-secenek').filter({ hasText: "STÜDYO'YA DÖN" });
+  await expect(item).toBeVisible();
+  await expect(page.getByTestId('dovus-secenek').filter({ hasText: 'ANA MENÜYE DÖN' })).toHaveCount(0);
+  await item.click();
+  await expect(page.getByTestId('hareketler')).toBeVisible();
+});

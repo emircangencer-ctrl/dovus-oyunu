@@ -1,5 +1,7 @@
 import './studyo.css';
+import { createDisplay, type Display } from '../gorunum/display';
 import { fitToWindow } from '../viewport/fit';
+import { createDene } from './dene';
 import { createEditor } from './duzenleyici';
 import { createGate } from './giris';
 import { createCharacters } from './karakterler';
@@ -17,20 +19,33 @@ export function startStudio(canvas: HTMLCanvasElement, ui: HTMLElement): void {
   let current: StudioScreen | null = null;
   const fit = (): void => {
     if (!current) return;
-    fitToWindow(canvas, ui, current.stage);
+    fitToWindow(canvas, ui, current.stage, current.display);
     current.resize?.(Number.parseFloat(ui.style.width) / 1920 || 1);
   };
   const show = (s: StudioScreen): void => {
     current?.stop();
     ui.replaceChildren(s.stage);
+    // oyun tuvali yalnız dövüş çizen ekranda (Dene) görünür
+    canvas.hidden = !s.display;
     current = s;
     fit();
   };
   window.addEventListener('resize', fit);
+  /** Dene'den dönülecek ekran: açıldığı yer (karakterler ya da düzenleyici) */
+  let here: () => void = () => nav.karakterler();
   const nav: StudioNav = {
-    karakterler: () => show(createCharacters(ctx)),
-    duzenle: (id) => show(createEditor(id, ctx)),
+    karakterler: () => {
+      here = () => nav.karakterler();
+      show(createCharacters(ctx));
+    },
+    duzenle: (id) => {
+      here = () => nav.duzenle(id);
+      show(createEditor(id, ctx));
+    },
+    dene: (id) => show(createDene(id, ctx, here)),
   };
+  let display: Display | null = null;
+  const force2d = new URLSearchParams(location.search).get('cizim') === '2d';
   const store = idbStore();
   const sessions = new Map<string, Promise<Session>>();
   const opened: Session[] = [];
@@ -53,6 +68,6 @@ export function startStudio(canvas: HTMLCanvasElement, ui: HTMLElement): void {
   window.addEventListener('pagehide', () => {
     for (const o of opened) o.leave();
   });
-  const ctx: StudioCtx = { nav, store, session };
+  const ctx: StudioCtx = { nav, store, session, display: () => (display ??= createDisplay(canvas, { force2d })) };
   show(createGate(() => nav.karakterler()));
 }

@@ -86,7 +86,10 @@ export function createCharacters(ctx: StudioCtx): StudioScreen {
       edit.append(el('span', {}, 'DÜZENLE'));
       edit.addEventListener('click', () => ctx.nav.duzenle(id));
       const actions = el('div', { class: 'st-kart__eylem' });
-      actions.append(edit, soonButton('DENE'));
+      const tryB = el('button', { class: 'ds-button ds-button--secondary', type: 'button' });
+      tryB.append(el('span', {}, 'DENE'));
+      tryB.addEventListener('click', () => ctx.nav.dene(id));
+      actions.append(edit, tryB);
       const info = el('div', { class: 'st-kart__bilgi' });
       info.append(
         el('span', { class: 'ds-plate st-ad st-ad--p1' }, p.name),

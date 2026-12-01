@@ -1,4 +1,4 @@
-import type { AttackDef, Box, FighterDef } from '@dovus/fight';
+import type { AttackDef, Box, ComboSpec, FighterDef } from '@dovus/fight';
 import { attackAnim, resolveSlot } from '../karakter/kare';
 import type { CharPack, PackAnim, Slot } from '../karakter/paket';
 
@@ -257,4 +257,9 @@ export function createHistory(first: CharPack, limit = 200): History {
       return at < list.length - 1;
     },
   };
+}
+
+/** Kombo listesine ekler (Dene'de kaydedilen kombo). */
+export function addCombo(p: CharPack, spec: ComboSpec): CharPack {
+  return { ...p, fighter: { ...p.fighter, combos: [...p.fighter.combos, spec] } };
 }

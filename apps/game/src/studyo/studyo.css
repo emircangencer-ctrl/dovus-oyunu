@@ -813,3 +813,99 @@
   margin: 0;
   font: 400 28px / 1.2 var(--font-pixel);
 }
+
+/* ---------- Dene (tasarım 21) ---------- */
+.st-dene-yukleniyor {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 500px;
+  text-align: center;
+}
+
+.st-dene-bildirim {
+  position: absolute;
+  left: 560px;
+  top: 232px;
+  width: 800px;
+  box-sizing: border-box;
+}
+
+.st-dene-bildirim[hidden],
+.st-dene-panel [hidden] {
+  display: none;
+}
+
+.st-dene-panel {
+  position: absolute;
+  left: 1424px;
+  top: 232px;
+  width: 456px;
+  min-width: 0;
+  max-height: 832px;
+  box-sizing: border-box;
+  padding: 8px 0 16px;
+  overflow-y: auto;
+  background: var(--navy-950);
+}
+
+.st-dene-panel .st-kv {
+  height: 42px;
+}
+
+.st-dene-serit {
+  margin: 8px 24px 0;
+}
+
+.st-dene-panel .st-not {
+  margin: 0;
+  padding: 4px 24px;
+}
+
+.st-dene-dugmeler {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 0 24px;
+}
+
+.st-dene-ipucu {
+  font: 400 24px / 1.4 var(--font-pixel);
+  color: var(--text-muted);
+}
+
+.st-dene-kombo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  min-height: 48px;
+  padding: 0 24px;
+  font: 400 26.667px / 1.2 var(--font-pixel);
+}
+
+.st-dene-kombo .st-not {
+  padding: 0;
+}
+
+.st-dene-vurus {
+  margin-right: 8px;
+  font-weight: 400;
+  color: var(--gold-400);
+}
+
+.st-dene-tus {
+  padding: 0 8px;
+}
+
+.st-dene-eylem {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px 24px 0;
+}
+
+.st-dene-genis {
+  min-width: 0;
+  width: 100%;
+}

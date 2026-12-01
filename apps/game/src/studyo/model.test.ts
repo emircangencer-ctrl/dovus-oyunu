@@ -3,6 +3,7 @@ import type { AttackDef } from '@dovus/fight';
 import { describe, expect, test } from 'vitest';
 import { type CharPack, checkPack, KUKLA_PACK } from '../karakter/paket';
 import {
+  addCombo,
   advantageOf,
   createHistory,
   drawnAnim,
@@ -123,5 +124,18 @@ describe('geri al / yinele', () => {
     expect(small.undo()).toBe(true);
     expect(small.undo()).toBe(false);
     expect(small.current).toBe(b);
+  });
+});
+
+describe('kombo listesi', () => {
+  test('addCombo komboyu sona ekler, paketin geri kalanı aynı kalır', () => {
+    const p = pack();
+    const spec = { name: 'Yeni kombo 4', hits: 2, steps: [{ button: 16 }, { button: 32 }], range: 90 };
+    const q = addCombo(p, spec);
+    expect(q).not.toBe(p);
+    expect(q.fighter.combos).toHaveLength(p.fighter.combos.length + 1);
+    expect(q.fighter.combos.at(-1)).toEqual(spec);
+    expect(q.fighter.attacks).toBe(p.fighter.attacks);
+    expect(p.fighter.combos).toHaveLength(3);
   });
 });

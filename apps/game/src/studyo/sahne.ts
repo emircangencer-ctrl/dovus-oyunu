@@ -1,12 +1,25 @@
+import type { Display } from '../gorunum/display';
 import { el } from '../ui/dom';
 import type { Session } from './oturum';
 import type { DraftStore } from './taslak';
 
-/** Stüdyo ekranı: 1920×1080 arayüz sahnesi; resize sahne ölçeğiyle çağrılır (kare görünümü tamponu için). */
-export type StudioScreen = { readonly stage: HTMLElement; stop(): void; resize?(stageScale: number): void };
-export type StudioNav = { karakterler(): void; duzenle(id: string): void };
-/** `session(id)`: karakterin oturumu; sayfa boyunca bir kez açılır, bütün ekranlar aynısını kullanır. */
-export type StudioCtx = { readonly nav: StudioNav; readonly store: DraftStore; session(id: string): Promise<Session> };
+/** Stüdyo ekranı: 1920×1080 arayüz sahnesi; resize sahne ölçeğiyle çağrılır (kare görünümü tamponu için). `display`
+ *  verilirse oyun tuvali görünür ve sığdırma onun çizim tamponunu da ayarlar (Dene). */
+export type StudioScreen = {
+  readonly stage: HTMLElement;
+  readonly display?: Display;
+  stop(): void;
+  resize?(stageScale: number): void;
+};
+export type StudioNav = { karakterler(): void; duzenle(id: string): void; dene(id: string): void };
+/** `session(id)`: karakterin oturumu; sayfa boyunca bir kez açılır, bütün ekranlar aynısını kullanır.
+ *  `display()`: oyun tuvalinin çizicisi (Dene); ilk istendiğinde açılır. */
+export type StudioCtx = {
+  readonly nav: StudioNav;
+  readonly store: DraftStore;
+  session(id: string): Promise<Session>;
+  display(): Display;
+};
 
 /** Ortak iskelet: arka plan, karartma, başlık; ekranın içeriği `body`'ye. */
 export function studioStage(title: string): { stage: HTMLElement; body: HTMLElement } {
@@ -30,4 +43,51 @@ export function soonButton(label: string, secondary = true): HTMLButtonElement {
 
 export function chip(text: string, tone: 'ok' | 'warn' | 'bad' | '' = ''): HTMLElement {
   return el('span', { class: `st-cip${tone ? ` st-cip--${tone}` : ''}` }, text);
+}
+
+export function button(cls: string, label: string, aria?: string): HTMLButtonElement {
+  const b = el('button', aria ? { class: cls, type: 'button', 'aria-label': aria } : { class: cls, type: 'button' });
+  b.textContent = label;
+  return b;
+}
+
+/** Sayı ayarı: ‹ [değer] ›; değer yazılabilir (Enter ya da odak çıkınca). */
+export function stepper(
+  key: string,
+  label: string,
+  onSet: (v: number) => void,
+): { row: HTMLElement; set(v: number): void } {
+  const row = el('div', { class: 'st-kv', 'data-testid': `kv-${key}` });
+  const box = el('span', { class: 'st-sayac' });
+  const minus = button('st-sayac__dug', '‹', `${label} azalt`);
+  const plus = button('st-sayac__dug', '›', `${label} artır`);
+  const input = el('input', { class: 'st-sayac__deger', type: 'text', inputmode: 'numeric', 'aria-label': label });
+  let value = 0;
+  const commit = (): void => {
+    const n = Number.parseInt(input.value, 10);
+    if (Number.isFinite(n) && n !== value) onSet(n);
+    else input.value = String(value);
+  };
+  minus.addEventListener('click', () => onSet(value - 1));
+  plus.addEventListener('click', () => onSet(value + 1));
+  input.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') {
+      commit();
+      input.blur();
+    } else if (e.key === 'Escape') {
+      input.value = String(value);
+      input.blur();
+    }
+    e.stopPropagation();
+  });
+  input.addEventListener('blur', commit);
+  box.append(minus, input, plus);
+  row.append(el('span', {}, label), box);
+  return {
+    row,
+    set(v) {
+      value = v;
+      if (document.activeElement !== input) input.value = String(v);
+    },
+  };
 }

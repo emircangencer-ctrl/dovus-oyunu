@@ -23,7 +23,7 @@ import {
   type TimingPatch,
 } from './model';
 import type { Session } from './oturum';
-import { chip, type StudioCtx, type StudioScreen, soonButton, studioStage } from './sahne';
+import { button, chip, type StudioCtx, type StudioScreen, soonButton, stepper, studioStage } from './sahne';
 import { exportPack } from './taslak';
 
 const MB = 1024 * 1024;
@@ -46,49 +46,6 @@ const LOOP_SVG =
 
 const sameRef = (a: MoveRef, b: MoveRef): boolean =>
   a.kind === 'slot' ? b.kind === 'slot' && a.slot === b.slot : b.kind === 'attack' && a.index === b.index;
-
-function button(cls: string, label: string, aria?: string): HTMLButtonElement {
-  const b = el('button', aria ? { class: cls, type: 'button', 'aria-label': aria } : { class: cls, type: 'button' });
-  b.textContent = label;
-  return b;
-}
-
-/** Sayı ayarı: ‹ [değer] ›; değer yazılabilir (Enter ya da odak çıkınca). */
-function stepper(key: string, label: string, onSet: (v: number) => void): { row: HTMLElement; set(v: number): void } {
-  const row = el('div', { class: 'st-kv', 'data-testid': `kv-${key}` });
-  const box = el('span', { class: 'st-sayac' });
-  const minus = button('st-sayac__dug', '‹', `${label} azalt`);
-  const plus = button('st-sayac__dug', '›', `${label} artır`);
-  const input = el('input', { class: 'st-sayac__deger', type: 'text', inputmode: 'numeric', 'aria-label': label });
-  let value = 0;
-  const commit = (): void => {
-    const n = Number.parseInt(input.value, 10);
-    if (Number.isFinite(n) && n !== value) onSet(n);
-    else input.value = String(value);
-  };
-  minus.addEventListener('click', () => onSet(value - 1));
-  plus.addEventListener('click', () => onSet(value + 1));
-  input.addEventListener('keydown', (e) => {
-    if (e.key === 'Enter') {
-      commit();
-      input.blur();
-    } else if (e.key === 'Escape') {
-      input.value = String(value);
-      input.blur();
-    }
-    e.stopPropagation();
-  });
-  input.addEventListener('blur', commit);
-  box.append(minus, input, plus);
-  row.append(el('span', {}, label), box);
-  return {
-    row,
-    set(v) {
-      value = v;
-      if (document.activeElement !== input) input.value = String(v);
-    },
-  };
-}
 
 /** Hareket düzenleyici (tasarım 19): liste, kare görünümü ve kutular, zaman çizelgesi, kare verisi. */
 export function createEditor(id: string, ctx: StudioCtx): StudioScreen {
@@ -129,7 +86,10 @@ export function createEditor(id: string, ctx: StudioCtx): StudioScreen {
     tabs.append(tab);
   }
   const top = el('div', { class: 'st-ust-eylem' });
-  top.append(chip('YALNIZ SANA AÇIK'), soonButton('DENE'), soonButton('YAYINLA', false));
+  const tryB = el('button', { class: 'ds-button ds-button--secondary', type: 'button' });
+  tryB.append(el('span', {}, 'DENE'));
+  tryB.addEventListener('click', () => ctx.nav.dene(id));
+  top.append(chip('YALNIZ SANA AÇIK'), tryB, soonButton('YAYINLA', false));
   body.append(back, tabs, top);
 
   // ---------- sol: hareket listesi ----------
