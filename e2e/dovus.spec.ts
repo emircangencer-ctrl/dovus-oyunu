@@ -23,7 +23,7 @@ const ozet = (page: Page): Promise<Ozet> =>
 
 /** Başlıktan ana menüye, oradan n'inci seçeneğe (0 = ARCADE) gidip açar. */
 async function openFromMenu(page: Page, index: number): Promise<void> {
-  await page.goto('/');
+  await page.goto('/?kadro=kukla');
   await page.keyboard.press('Enter');
   await expect(page.getByTestId('ana-menu')).toBeVisible();
   for (let k = 0; k < index; k++) await page.keyboard.press('ArrowDown');
@@ -134,4 +134,48 @@ test('katılma ekranında Esc: önce oyuncu çıkar, sonra menüye dönülür', 
   await page.keyboard.press('Escape');
   await expect(page.getByTestId('ana-menu')).toBeVisible();
   await expect(page.getByTestId('menu-secenek').nth(1)).toHaveAttribute('aria-current', 'true');
+});
+
+test('ANTRENMAN: katılma tuşu dövüşe vuruş olarak taşınmaz (basılı tutulsa da, bırakılınca yeni basış vurur)', async ({
+  page,
+}) => {
+  await page.clock.install();
+  await page.goto('/?kadro=kukla');
+  await page.clock.runFor(300);
+  await page.keyboard.press('Enter');
+  await page.clock.runFor(100);
+  for (let k = 0; k < 4; k++) await page.keyboard.press('ArrowDown');
+  await page.keyboard.press('Enter');
+  await page.clock.runFor(100);
+  await expect(page.getByTestId('katil')).toBeVisible();
+  // insan basışı gibi: tuş birkaç kare basılı kalır, dövüş bu sırada başlar
+  await page.keyboard.down('u');
+  const attacks: number[] = [];
+  for (let k = 0; k < 8; k++) {
+    await page.clock.runFor(17);
+    attacks.push(
+      (await page.evaluate(() => (window as unknown as { __dovus: () => { vurus: number[] } }).__dovus())).vurus[0] ??
+        -1,
+    );
+  }
+  await page.keyboard.up('u');
+  for (let k = 0; k < 20; k++) {
+    await page.clock.runFor(17);
+    attacks.push(
+      (await page.evaluate(() => (window as unknown as { __dovus: () => { vurus: number[] } }).__dovus())).vurus[0] ??
+        -1,
+    );
+  }
+  await expect(page.getByTestId('hud')).toBeVisible();
+  expect(attacks.every((a) => a === -1)).toBe(true);
+  // bırakıp yeniden basınca vurur
+  await page.keyboard.press('u');
+  let hit = -1;
+  for (let k = 0; k < 6 && hit < 0; k++) {
+    await page.clock.runFor(17);
+    hit =
+      (await page.evaluate(() => (window as unknown as { __dovus: () => { vurus: number[] } }).__dovus())).vurus[0] ??
+      -1;
+  }
+  expect(hit).toBe(0);
 });

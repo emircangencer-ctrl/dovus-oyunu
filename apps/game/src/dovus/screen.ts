@@ -1,4 +1,5 @@
-import { type FightState, initialState, PHASE, step } from '@dovus/fight';
+import { BUTTONS, type FightState, initialState, PHASE, ROSTER, rosterIndex, step } from '@dovus/fight';
+import { artOf, chooseChars, whenArt } from '../karakter/kadro';
 import { fxAtlas, kapadokya } from '../sahne/kaynak';
 import type { Screen, ScreenCtx } from '../screens/manager';
 import { el, setText } from '../ui/dom';
@@ -34,6 +35,8 @@ const PAUSE_ITEMS = ['DEVAM ET', 'BAŞTAN BAŞLA', 'ANA MENÜYE DÖN'] as const;
 /** Katılma ekranında klavyeden "bir tuşa bas": vuruş tuşları ve boşluk. */
 const JOIN_KEYS: ReadonlySet<string> = new Set(['KeyU', 'KeyJ', 'KeyI', 'KeyK', 'Space']);
 const END_ITEMS = ['RÖVANŞ', 'ANA MENÜYE DÖN'] as const;
+/** Klavyenin vuruş tuşları (Hafif/Ağır Yumruk, Hafif/Ağır Tekme). */
+const ATTACK_KEYS: ReadonlySet<string> = new Set(['KeyU', 'KeyJ', 'KeyI', 'KeyK']);
 
 type Phase = 'katil' | 'dovus' | 'durak' | 'son';
 
@@ -56,6 +59,19 @@ export function createFightScreen(ctx: ScreenCtx, mode: Mode): Screen {
   const training = mode === 'antrenman';
   const r = ctx.display.renderer;
   const view = createFightView(r, readFightPalette(), fxAtlas(r));
+  // maçın dövüşçüleri ekran açılırken belirlenir (paket henüz gelmediyse kukla)
+  const chars = chooseChars(location.search, rosterIndex);
+  const nameOf = (i: 0 | 1): string => ROSTER[chars[i]]?.name ?? 'KUKLA';
+  for (const i of [0, 1] as const) {
+    // aynı karakter iki taraftaysa ikinci oyuncu ikinci renkte
+    const color = i === 1 && chars[1] === chars[0] ? 1 : 0;
+    const art = artOf(chars[i]);
+    if (art) view.setArt(i, art, color);
+    else
+      void whenArt(chars[i]).then((a) => {
+        if (!stopped && a) view.setArt(i, a, color);
+      });
+  }
   // sahne menüdeyken yüklenmeye başlamıştır; hazır değilse gelince bağlanır
   void kapadokya(r)
     .then((st) => {
@@ -131,7 +147,7 @@ export function createFightScreen(ctx: ScreenCtx, mode: Mode): Screen {
   let pausedBy = 1;
 
   function newMatch(): FightState {
-    return initialState({ seed: 1, training, intro: !training });
+    return initialState({ seed: 1, training, intro: !training, chars });
   }
 
   // ---- Girdi ----
@@ -141,6 +157,10 @@ export function createFightScreen(ctx: ScreenCtx, mode: Mode): Screen {
    *  karelerinde adım olmaz; kısa dokunuş o karede kaybolmasın. */
   let stepEdges: string[] = [];
   let kbNav: string[] = [];
+  /** Dövüş başlarken (katılma, menüden dönüş) basılı olan vuruş tuşları bırakılana dek yok sayılır: katılma ya da
+   *  menü onayı basışı dövüşe vuruş olarak taşınmasın. */
+  const kbMuted = new Set<string>();
+  const padMuted: number[] = [];
   window.addEventListener(
     'keydown',
     (e) => {
@@ -155,8 +175,22 @@ export function createFightScreen(ctx: ScreenCtx, mode: Mode): Screen {
     },
     { signal: off.signal },
   );
-  window.addEventListener('keyup', (e) => kbDown.delete(e.code), { signal: off.signal });
-  window.addEventListener('blur', () => kbDown.clear(), { signal: off.signal });
+  window.addEventListener(
+    'keyup',
+    (e) => {
+      kbDown.delete(e.code);
+      kbMuted.delete(e.code);
+    },
+    { signal: off.signal },
+  );
+  window.addEventListener(
+    'blur',
+    () => {
+      kbDown.clear();
+      kbMuted.clear();
+    },
+    { signal: off.signal },
+  );
   document.addEventListener(
     'visibilitychange',
     () => {
@@ -216,19 +250,39 @@ export function createFightScreen(ctx: ScreenCtx, mode: Mode): Screen {
 
   const bitsOf = (seat: Seat | null): number => {
     if (seat === null || seat === 'kukla') return 0;
-    // Bu karede basılıp bırakılan tuş da sayılır (çok kısa dokunuş kaybolmasın).
-    if (seat === 'klavye') return keyboardBits(stepEdges.length ? new Set([...kbDown, ...stepEdges]) : kbDown);
-    const pad = padNow[padIndex(seat)];
-    return pad ? padBits(pad) : 0;
+    if (seat === 'klavye') {
+      // Bu karede basılıp bırakılan tuş da sayılır (çok kısa dokunuş kaybolmasın).
+      const down = stepEdges.length ? new Set([...kbDown, ...stepEdges]) : kbDown;
+      if (kbMuted.size === 0) return keyboardBits(down);
+      return keyboardBits(new Set([...down].filter((c) => !kbMuted.has(c))));
+    }
+    const i = padIndex(seat);
+    const pad = padNow[i];
+    if (!pad) return 0;
+    const bits = padBits(pad);
+    // bırakılan düğme yeniden sayılır
+    const muted = (padMuted[i] ?? 0) & bits;
+    padMuted[i] = muted;
+    return bits & ~muted;
   };
+
+  /** Dövüşe gir (ya da dön): o an basılı vuruş tuşları ve düğmeleri bırakılana dek sayılmaz. */
+  function enterFight(): void {
+    phase = 'dovus';
+    stepEdges = [];
+    for (const c of kbDown) if (ATTACK_KEYS.has(c)) kbMuted.add(c);
+    padNow.forEach((pad, i) => {
+      padMuted[i] = pad ? padBits(pad) & BUTTONS : 0;
+    });
+  }
   const joined = (d: Device): boolean => seatsState.p1 === d || seatsState.p2 === d;
 
   // ---- Akış ----
   function renderJoin(): void {
     const show = (seat: Seat | null): string =>
-      seat === null ? 'BİR TUŞA BAS' : seat === 'kukla' ? 'KUKLA' : deviceName(seat);
+      seat === null ? 'BİR TUŞA BAS' : seat === 'kukla' ? nameOf(1) : deviceName(seat);
     setText(seatEls[0] as HTMLElement, show(seatsState.p1));
-    setText(seatEls[1] as HTMLElement, training ? 'KUKLA' : show(seatsState.p2));
+    setText(seatEls[1] as HTMLElement, training ? nameOf(1) : show(seatsState.p2));
     (seatEls[0] as HTMLElement).classList.toggle('is-on', seatsState.p1 !== null);
     (seatEls[1] as HTMLElement).classList.toggle('is-on', seatsState.p2 !== null || training);
     setText(
@@ -241,10 +295,10 @@ export function createFightScreen(ctx: ScreenCtx, mode: Mode): Screen {
   }
 
   function beginFight(): void {
-    phase = 'dovus';
+    enterFight();
     sim = newMatch();
     prev = sim;
-    names = { p1: 'OYUNCU 1', p2: seatsState.p2 === 'kukla' ? 'KUKLA' : 'OYUNCU 2' };
+    names = { p1: 'OYUNCU 1', p2: seatsState.p2 === 'kukla' ? nameOf(1) : 'OYUNCU 2' };
     join.hidden = true;
     hud.root.hidden = false;
     hints.hidden = true;
@@ -311,14 +365,14 @@ export function createFightScreen(ctx: ScreenCtx, mode: Mode): Screen {
     menu = r.menu;
     renderMenu(phase === 'durak' ? pauseUi : endUi, items);
     if (phase === 'durak' && r.back) {
-      phase = 'dovus';
+      enterFight();
       closeOverlays();
       return;
     }
     if (r.chosen === undefined) return;
     const label = items[r.chosen];
     if (label === 'DEVAM ET') {
-      phase = 'dovus';
+      enterFight();
       closeOverlays();
     } else if (label === 'BAŞTAN BAŞLA' || label === 'RÖVANŞ') {
       closeOverlays();
@@ -414,6 +468,8 @@ export function createFightScreen(ctx: ScreenCtx, mode: Mode): Screen {
     vurus: [sim.fighters[0].attack, sim.fighters[1].attack],
     temas: [sim.fighters[0].contact, sim.fighters[1].contact],
     kombo: [sim.fighters[0].combo, sim.fighters[1].combo],
+    kadro: [ROSTER[chars[0]]?.id, ROSTER[chars[1]]?.id],
+    gorsel: [view.drawn(0), view.drawn(1)],
   });
 
   return {

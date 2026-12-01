@@ -3,6 +3,7 @@ import './style.css';
 import { createFightScreen } from './dovus/screen';
 import { createDisplay } from './gorunum/display';
 import { installBench } from './gorunum/olcum';
+import { preloadRoster } from './karakter/kadro';
 import { createMenuScreen } from './menu/start';
 import { kapadokya } from './sahne/kaynak';
 import { createApp } from './screens/manager';
@@ -24,6 +25,8 @@ if (path === '/hiz-testi') {
   const display = createDisplay(canvas, { force2d });
   // ilk sahne menüdeyken arka planda yüklensin: dövüşe girince bekleme olmasın
   void kapadokya(display.renderer).catch(() => {});
+  // karakter paketleri de: kare verisi kadroya, dokular ekran kartına
+  preloadRoster(display.renderer, location.search);
   installBench(display.renderer);
   const app = createApp(display, ui, (route, ctx) =>
     route.name === 'menu' ? createMenuScreen(ctx, route.at) : createFightScreen(ctx, route.name),

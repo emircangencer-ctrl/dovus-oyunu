@@ -25,7 +25,7 @@ const kuklaCan = (page: Page): Promise<number> =>
 
 /** Ana menüden Antrenman'a (ya da Versus'ta kuklaya karşı) gir, klavyeyle katıl. */
 async function training(page: Page, query = '', versus = false): Promise<void> {
-  await page.goto(`/${query}`);
+  await page.goto(`/?kadro=kukla${query.replace('?', '&')}`);
   await page.keyboard.press('Enter');
   await expect(page.getByTestId('ana-menu')).toBeVisible();
   for (let k = 0; k < (versus ? 1 : 4); k++) await page.keyboard.press('ArrowDown');

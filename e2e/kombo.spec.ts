@@ -34,7 +34,7 @@ test('ANTRENMAN: imza kombo (U → I → J) ve ejder yumruğu kuklaya 4 vuruşlu
 }) => {
   test.setTimeout(120_000);
   await page.clock.install();
-  await page.goto('/');
+  await page.goto('/?kadro=kukla');
   await page.clock.runFor(300);
   await page.keyboard.press('Enter');
   await page.clock.runFor(100);
