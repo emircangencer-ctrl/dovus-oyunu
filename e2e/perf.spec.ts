@@ -75,6 +75,17 @@ test('dövüş ekran kartında: az çizim çağrısı, dövüş sırasında doku
   expect(await page.locator('#oyun').evaluate((c: HTMLCanvasElement) => c.getContext('2d') === null)).toBe(true);
 });
 
+test('tuval yarım kare göstermez: düşük gecikme kipi kapalı, ekran tarayıcının çift tamponundan gelir', async ({
+  page,
+}) => {
+  await training(page);
+  const attrs = await page
+    .locator('#oyun')
+    .evaluate((c: HTMLCanvasElement) => c.getContext('webgl2')?.getContextAttributes() ?? null);
+  if (!attrs) test.skip(true, 'Bu test tarayıcısında WebGL2 yok (yedek çizici)');
+  expect(attrs?.desynchronized).toBe(false);
+});
+
 test('WebGL2 olmasa da oynanır: yedek 2D çizicide dövüş çalışır', async ({ page }) => {
   test.setTimeout(90_000);
   const errors: string[] = [];

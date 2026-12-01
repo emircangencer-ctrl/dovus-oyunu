@@ -64,7 +64,11 @@ void main() {
 }`;
 
 export interface GlOptions {
-  /** düşük gecikmeli tuval (tarayıcı destekliyorsa) */
+  /**
+   * Düşük gecikmeli tuval (`desynchronized`). Varsayılan kapalı: Windows'ta Chrome bu kipte tuvali bileştiriciyi
+   * atlayıp doğrudan ekrana verir; her karede temizleyip yeniden çizdiğimiz için ekran yarım ya da boş kareyi
+   * gösterebiliyor (dövüşte karakter, seyirci, balon "kaybolup geliyordu"). Açmak yalnız ölçüm/deneme içindir.
+   */
   readonly lowLatency?: boolean;
 }
 
@@ -103,7 +107,7 @@ export class GlRenderer implements SpriteRenderer {
       premultipliedAlpha: true,
       preserveDrawingBuffer: false,
       powerPreference: 'high-performance',
-      desynchronized: opts.lowLatency ?? true,
+      desynchronized: opts.lowLatency ?? false,
     });
     if (!gl) throw new Error('WEBGL2_YOK');
     this.gl = gl;
