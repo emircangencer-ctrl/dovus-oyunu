@@ -329,5 +329,23 @@ export const KUKLA: FighterDef = {
   ],
 };
 
-/** Kadro: kare verisi olan tüm dövüşçüler (şimdilik yalnız kukla). */
-export const ROSTER: readonly FighterDef[] = [KUKLA];
+const roster: FighterDef[] = [KUKLA];
+
+/** Kadro: kare verisi olan tüm dövüşçüler. Kukla hep 0; diğerleri paket yüklenince kayıt olur. */
+export const ROSTER: readonly FighterDef[] = roster;
+
+/** Dövüşçüyü kadroya yazar: aynı kimlik varsa yerine koyar. Döndürdüğü sıra maçta `chars` olarak kullanılır. */
+export function registerFighter(def: FighterDef): number {
+  const i = rosterIndex(def.id);
+  if (i >= 0) {
+    roster[i] = def;
+    return i;
+  }
+  roster.push(def);
+  return roster.length - 1;
+}
+
+/** Kimliğin kadrodaki sırası; yoksa -1. */
+export function rosterIndex(id: string): number {
+  return roster.findIndex((d) => d.id === id);
+}
