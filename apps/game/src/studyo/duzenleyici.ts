@@ -1,7 +1,7 @@
 import type { AttackDef, Box } from '@dovus/fight';
 import { stepAt, stepAttack } from '../karakter/kare';
 import { type CharPack, type PackAnim, TEX_BUDGET, textureBytes } from '../karakter/paket';
-import { fetchPack, loadArt } from '../karakter/yukle';
+import { loadArt } from '../karakter/yukle';
 import { el, setText } from '../ui/dom';
 import { createValidator, type Verdict } from './dogrula';
 import { createFrameView } from './kare-gorunum';
@@ -9,9 +9,7 @@ import { frameThumb } from './kirp';
 import { type BoxRole, createBoxLayer } from './kutular';
 import {
   advantageOf,
-  createHistory,
   drawnAnim,
-  type History,
   hurtKeyOf,
   type MoveEntry,
   type MoveRef,
@@ -24,6 +22,7 @@ import {
   setStepDuration,
   type TimingPatch,
 } from './model';
+import type { Session } from './oturum';
 import { chip, type StudioCtx, type StudioScreen, soonButton, studioStage } from './sahne';
 import { exportPack } from './taslak';
 
@@ -97,8 +96,8 @@ export function createEditor(id: string, ctx: StudioCtx): StudioScreen {
   const { stage, body } = studioStage('');
   stage.classList.add('st-duzen');
   let stopped = false;
-  let hist: History | null = null;
-  let builtin: CharPack | null = null;
+  let session: Session | null = null;
+  let offs: Array<() => void> = [];
   let preview: CharPack | null = null;
   let sel: MoveRef = { kind: 'slot', slot: 'bekle' };
   let step = 0;
@@ -112,7 +111,7 @@ export function createEditor(id: string, ctx: StudioCtx): StudioScreen {
   let boxRole: BoxRole = 'hurt';
   let verdicts: Verdict[] | null = null;
   const validator = createValidator();
-  const pack = (): CharPack | null => preview ?? hist?.current ?? null;
+  const pack = (): CharPack | null => preview ?? session?.current ?? null;
 
   // ---------- üst ----------
   const title = stage.querySelector('.st-baslik') as HTMLElement;
@@ -153,11 +152,11 @@ export function createEditor(id: string, ctx: StudioCtx): StudioScreen {
   const boxes = createBoxLayer(
     viewHost,
     (role, b) => {
-      const p = hist?.current;
+      const p = session?.current;
       if (p) preview = applyBox(p, role, b);
     },
     (role, b) => {
-      const p = hist?.current;
+      const p = session?.current;
       preview = null;
       if (p) commit(applyBox(p, role, b));
     },
@@ -196,7 +195,7 @@ export function createEditor(id: string, ctx: StudioCtx): StudioScreen {
   const steppers = new Map<keyof TimingPatch, ReturnType<typeof stepper>>();
   for (const [key, label] of FIELDS) {
     const s = stepper(key, label, (v) => {
-      const p = hist?.current;
+      const p = session?.current;
       if (p && sel.kind === 'attack') commit(setAttack(p, sel.index, { [key]: v }));
     });
     steppers.set(key, s);
@@ -231,13 +230,13 @@ export function createEditor(id: string, ctx: StudioCtx): StudioScreen {
   }
   const stepHead = el('h3', { class: 'st-baslik-kucuk' });
   const durStepper = stepper('sure', 'Kare süresi', (v) => {
-    const p = hist?.current;
+    const p = session?.current;
     const name = p ? ownAnim(p, sel) : null;
     if (p && name) commit(setStepDuration(p, name, step, v));
   });
   const activeB = button('st-mini st-tam', 'VURUŞ KARESİ YAP');
   activeB.addEventListener('click', () => {
-    const p = hist?.current;
+    const p = session?.current;
     const name = p ? ownAnim(p, sel) : null;
     if (p && name) commit(setActiveStep(p, name, step));
   });
@@ -470,7 +469,7 @@ export function createEditor(id: string, ctx: StudioCtx): StudioScreen {
   }
 
   function renderAll(): void {
-    const p = hist?.current;
+    const p = session?.current;
     if (!p) return;
     setText(title, p.name);
     renderList(p);
@@ -481,63 +480,35 @@ export function createEditor(id: string, ctx: StudioCtx): StudioScreen {
   }
 
   // ---------- düzenleme, kayıt, doğrulama ----------
-  let saveTimer = 0;
-  /** yazılmamış düzenleme var (kayıt bekliyor ya da sürüyor) */
-  let dirty = false;
-  /** her düzenlemede artar; yalnız en son düzenlemenin kaydı "kaydedildi" der */
-  let edits = 0;
-  /** bekleyen düzenlemeyi hemen yazar (sayfadan çıkarken, ekran kapanırken) */
-  const flush = (): void => {
-    const p = hist?.current;
-    if (!p || !dirty) return;
-    clearTimeout(saveTimer);
-    const mine = edits;
-    void ctx.store.save(p).then(() => {
-      if (mine !== edits) return;
-      dirty = false;
-      if (!stopped) setText(saved, `Kaydedildi · ${clock()}`);
-    });
-  };
+  // geçmiş ve taslak kaydı oturumda (oturum.ts): Komutlar ve Dene aynı oturumu kullanır
   let checkTimer = 0;
-  const clock = (): string => {
-    const d = new Date();
-    return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
-  };
-  /** Durum değişti: yeniden çiz, (düzenlemeyse) taslağa yaz, kombolari yeniden sına. */
-  function changed(save = true): void {
+  const clock = (d: Date): string =>
+    `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+  /** Paket değişti (burada ya da başka ekranda): yeniden çiz, kombolari yeniden sına. */
+  function changed(): void {
     renderAll();
-    const p = hist?.current;
+    const p = session?.current;
     if (!p) return;
-    clearTimeout(saveTimer);
-    if (save) {
-      dirty = true;
-      edits++;
-      saveTimer = window.setTimeout(flush, 250);
-    }
     clearTimeout(checkTimer);
     checkTimer = window.setTimeout(() => {
       setText(vChip, 'kombolar sınanıyor…');
       vChip.className = 'st-cip';
       void validator.run(p).then((v) => {
-        if (stopped || hist?.current !== p) return;
+        if (stopped || session?.current !== p) return;
         verdicts = v;
         renderStatus(p);
       });
     }, 300);
   }
   function commit(p: CharPack): void {
-    if (!hist || p === hist.current) {
-      drawFrame();
-      return;
-    }
-    hist.push(p);
-    changed();
+    // değiştiyse oturum aboneleri (changed) çağırır
+    if (!session?.commit(p)) drawFrame();
   }
   function select(ref: MoveRef): void {
     sel = ref;
     step = 0;
     t = 0;
-    setRole(ref.kind === 'attack' && hist?.current.fighter.attacks[ref.index]?.box ? 'hit' : 'hurt');
+    setRole(ref.kind === 'attack' && session?.current.fighter.attacks[ref.index]?.box ? 'hit' : 'hurt');
     renderAll();
   }
   function setRole(r: BoxRole): void {
@@ -572,13 +543,13 @@ export function createEditor(id: string, ctx: StudioCtx): StudioScreen {
     play.innerHTML = PLAY_SVG;
     play.setAttribute('aria-label', 'Oynat');
     play.classList.remove('is-on');
-    const p = hist?.current;
+    const p = session?.current;
     if (p) renderPanel(p);
     drawFrame();
   }
   function nudge(d: number): void {
     stopPlay();
-    const p = hist?.current;
+    const p = session?.current;
     const a = p ? animOf(p) : null;
     if (!p || !a) return;
     step = (step + d + a.steps.length) % a.steps.length;
@@ -607,7 +578,7 @@ export function createEditor(id: string, ctx: StudioCtx): StudioScreen {
 
   // ---------- dosya ve taslak ----------
   exportB.addEventListener('click', () => {
-    const p = hist?.current;
+    const p = session?.current;
     if (!p) return;
     const url = URL.createObjectURL(new Blob([exportPack(p)], { type: 'application/json' }));
     const a = el('a', { href: url, download: `${id}.pack.json` });
@@ -627,13 +598,8 @@ export function createEditor(id: string, ctx: StudioCtx): StudioScreen {
     clearTimeout(armed);
     armed = 0;
     setText(resetB, 'TASLAĞI SİL');
-    void ctx.store.remove(id).then(() => {
-      if (stopped || !builtin) return;
-      hist = createHistory(builtin);
-      dirty = false;
-      edits++;
-      setText(saved, 'Yerleşik paket');
-      changed(false);
+    void session?.reset().then(() => {
+      if (!stopped) setText(saved, 'Yerleşik paket');
     });
   });
 
@@ -644,7 +610,8 @@ export function createEditor(id: string, ctx: StudioCtx): StudioScreen {
     if ((e.ctrlKey || e.metaKey) && (k === 'z' || k === 'y')) {
       e.preventDefault();
       const redo = k === 'y' || e.shiftKey;
-      if (hist && (redo ? hist.redo() : hist.undo())) changed();
+      if (redo) session?.redo();
+      else session?.undo();
       return;
     }
     if (e.key === ' ') {
@@ -656,17 +623,6 @@ export function createEditor(id: string, ctx: StudioCtx): StudioScreen {
     else if (e.key === 'Escape') ctx.nav.karakterler();
   };
   window.addEventListener('keydown', onKey);
-  // sayfa kapanır/yenilenir ya da sekme gizlenirse bekleyen düzenleme kaybolmasın
-  const onHide = (): void => {
-    if (document.visibilityState === 'hidden') flush();
-  };
-  // sayfa kapanırken IndexedDB'nin bitmesi beklenemez: eşzamanlı yazılır
-  const onLeave = (): void => {
-    const p = hist?.current;
-    if (p && dirty) ctx.store.saveNow(p);
-  };
-  window.addEventListener('pagehide', onLeave);
-  document.addEventListener('visibilitychange', onHide);
 
   (window as unknown as { __studyo?: () => unknown }).__studyo = () => ({
     hareket: pTitle.textContent,
@@ -674,18 +630,23 @@ export function createEditor(id: string, ctx: StudioCtx): StudioScreen {
     oynuyor: playing,
     cizici: view.kind,
     kombolar: vChip.textContent,
-    kayitli: !dirty,
+    kayitli: !session?.dirty,
   });
 
   // ---------- yükleme ----------
   void (async () => {
-    builtin = await fetchPack(base);
-    const draft = await ctx.store.load(id);
+    const s = await ctx.session(id);
     if (stopped) return;
-    hist = createHistory(draft ?? builtin);
-    setText(saved, draft ? 'Taslak açıldı' : 'Yerleşik paket');
-    changed(false);
-    const art = await loadArt(view.renderer, base, builtin);
+    session = s;
+    offs = [
+      s.subscribe(changed),
+      s.onSaved(() => {
+        if (s.savedAt) setText(saved, `Kaydedildi · ${clock(s.savedAt)}`);
+      }),
+    ];
+    setText(saved, s.savedAt ? `Kaydedildi · ${clock(s.savedAt)}` : s.fromDraft ? 'Taslak açıldı' : 'Yerleşik paket');
+    changed();
+    const art = await loadArt(view.renderer, s.base, s.builtin);
     if (stopped) {
       for (const tex of art.pages) view.renderer.release(tex);
       return;
@@ -701,12 +662,11 @@ export function createEditor(id: string, ctx: StudioCtx): StudioScreen {
       stopped = true;
       playing = false;
       cancelAnimationFrame(raf);
+      for (const off of offs) off();
       // bekleyen kayıt varsa hemen yaz
-      flush();
+      void session?.flush();
       clearTimeout(checkTimer);
       validator.stop();
-      window.removeEventListener('pagehide', onLeave);
-      document.removeEventListener('visibilitychange', onHide);
       view.release();
       window.removeEventListener('keydown', onKey);
     },

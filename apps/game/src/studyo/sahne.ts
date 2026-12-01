@@ -1,10 +1,12 @@
 import { el } from '../ui/dom';
+import type { Session } from './oturum';
 import type { DraftStore } from './taslak';
 
 /** Stüdyo ekranı: 1920×1080 arayüz sahnesi; resize sahne ölçeğiyle çağrılır (kare görünümü tamponu için). */
 export type StudioScreen = { readonly stage: HTMLElement; stop(): void; resize?(stageScale: number): void };
 export type StudioNav = { karakterler(): void; duzenle(id: string): void };
-export type StudioCtx = { readonly nav: StudioNav; readonly store: DraftStore };
+/** `session(id)`: karakterin oturumu; sayfa boyunca bir kez açılır, bütün ekranlar aynısını kullanır. */
+export type StudioCtx = { readonly nav: StudioNav; readonly store: DraftStore; session(id: string): Promise<Session> };
 
 /** Ortak iskelet: arka plan, karartma, başlık; ekranın içeriği `body`'ye. */
 export function studioStage(title: string): { stage: HTMLElement; body: HTMLElement } {

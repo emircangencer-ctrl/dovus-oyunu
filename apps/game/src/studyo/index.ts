@@ -3,6 +3,7 @@ import { fitToWindow } from '../viewport/fit';
 import { createEditor } from './duzenleyici';
 import { createGate } from './giris';
 import { createCharacters } from './karakterler';
+import { openSession, type Session } from './oturum';
 import type { StudioCtx, StudioNav, StudioScreen } from './sahne';
 import { idbStore } from './taslak';
 
@@ -30,6 +31,28 @@ export function startStudio(canvas: HTMLCanvasElement, ui: HTMLElement): void {
     karakterler: () => show(createCharacters(ctx)),
     duzenle: (id) => show(createEditor(id, ctx)),
   };
-  const ctx: StudioCtx = { nav, store: idbStore() };
+  const store = idbStore();
+  const sessions = new Map<string, Promise<Session>>();
+  const opened: Session[] = [];
+  const session = (id: string): Promise<Session> => {
+    let s = sessions.get(id);
+    if (!s) {
+      s = openSession(id, store);
+      sessions.set(id, s);
+      s.then(
+        (o) => opened.push(o),
+        () => sessions.delete(id), // açılamadıysa sonra yeniden denenebilsin
+      );
+    }
+    return s;
+  };
+  // sekme gizlenirse bekleyen düzenleme yazılır; sayfa kapanırken IndexedDB beklenemez, eşzamanlı yazılır
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'hidden') for (const o of opened) void o.flush();
+  });
+  window.addEventListener('pagehide', () => {
+    for (const o of opened) o.leave();
+  });
+  const ctx: StudioCtx = { nav, store, session };
   show(createGate(() => nav.karakterler()));
 }
