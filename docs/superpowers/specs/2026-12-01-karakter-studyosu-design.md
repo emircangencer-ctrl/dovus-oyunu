@@ -99,7 +99,9 @@ normal; karakterin özel hareketleri. İsteğe bağlı: giriş, zafer, süper (1
 
 ### 4.7 Performans bütçesi (karakter başına)
 
-- Doku belleği: ≤ 128 MB çözülmüş (dört 4096² sayfa); fazlası uyarı. Sıkıştırılmış dokular (KTX2) bu bütçe zorlanınca.
+- Doku belleği (ekran kartında): karakter başına ≤ 128 MB; fazlası uyarı. Sıkıştırmasız RGBA piksel başına 4 bayt
+  (4096² sayfa ≈ 67 MB): pehlivanın bugünkü 11 hareketi bile ~164 MB. Tam set (~600 kare) için sıkıştırılmış doku
+  (KTX2/Basis → BC7 / ASTC / ETC2, piksel başına 1 bayt) şart; S3'ün çıktısı bu biçimde. S1'de yalnız uyarı.
 - Çizim: dövüşçü başına ≤ 2 çizim çağrısı (sayfa değişimi), karede doku yükleme yok.
 - Kare sayısı: hareket başına önerilen üst sınır (bekle ≤ 24, normal ≤ 16 …); fazlası birleştirilir.
 
