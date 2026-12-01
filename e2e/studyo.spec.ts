@@ -5,6 +5,17 @@ import { expect, type Page, test } from '@playwright/test';
 
 const KEY = 'e2e-deneme-anahtari';
 
+// sayfada yakalanmamış hata olmasın (dövüş döngüsündeki bir hata oyunu sessizce durdurur)
+const pageErrors = new WeakMap<Page, string[]>();
+test.beforeEach(({ page }) => {
+  const errors: string[] = [];
+  pageErrors.set(page, errors);
+  page.on('pageerror', (e) => errors.push(e.message));
+});
+test.afterEach(({ page }) => {
+  expect(pageErrors.get(page) ?? []).toEqual([]);
+});
+
 async function enter(page: Page): Promise<void> {
   await page.goto('/studyo');
   await page.getByLabel('Yönetici anahtarı').fill(KEY);
@@ -251,6 +262,11 @@ test('Dene: klavyeyle yapılan kombo kaydedilir, kombo olarak eklenir ve doğrul
   await expect(page.getByTestId('dene-bildirim')).toContainText('Kombo eklendi');
   await page.getByRole('button', { name: "STÜDYO'YA DÖN" }).click();
   await expect(page.getByTestId('dogrulayici')).toHaveText('4 / 4 kombo gerçek', { timeout: 30_000 });
+  await page.getByRole('tab', { name: 'KOMUTLAR VE KOMBOLAR' }).click();
+  const row = page.getByTestId('kombo-3');
+  await expect(row.getByLabel('Kombo adı')).toHaveValue('Yeni kombo 4');
+  await expect(row).toContainText('4 vuruş');
+  await expect(row).toContainText('gerçek kombo', { timeout: 30_000 });
 });
 
 test("Dene: Esc menüsü Stüdyo'ya döner", async ({ page }) => {
@@ -262,4 +278,54 @@ test("Dene: Esc menüsü Stüdyo'ya döner", async ({ page }) => {
   await expect(page.getByTestId('dovus-secenek').filter({ hasText: 'ANA MENÜYE DÖN' })).toHaveCount(0);
   await item.click();
   await expect(page.getByTestId('hareketler')).toBeVisible();
+});
+
+// ---------- Komutlar ve kombolar ----------
+
+async function openCommands(page: Page): Promise<void> {
+  await page.getByTestId('kart-pehlivan').getByRole('button', { name: 'DÜZENLE' }).click();
+  await expect(page.getByTestId('hareketler')).toBeVisible();
+  await page.getByRole('tab', { name: 'KOMUTLAR VE KOMBOLAR' }).click();
+  await expect(page.getByTestId('kombolar')).toBeVisible();
+}
+
+test('Komutlar: özel hareketin komutu değişince onu kullanan kombo kırmızı ve öneri gösterir; geri al düzeltir', async ({
+  page,
+}) => {
+  await enter(page);
+  await openCommands(page);
+  const ates = page.getByTestId('ozel-1');
+  await expect(ates.getByLabel('Özel hareket adı')).toHaveValue('Ateş Topu');
+  await expect(ates.getByTestId('komut')).toHaveText('↓↘→');
+  const cift = page.getByTestId('kombo-1');
+  await expect(cift).toContainText('gerçek kombo', { timeout: 30_000 });
+  await ates.getByRole('button', { name: 'Önceki komut' }).click();
+  await expect(ates.getByTestId('komut')).toHaveText('↓↙←');
+  await expect(cift).toContainText('kaçılabilir', { timeout: 30_000 });
+  await expect(cift).toContainText('artık hiçbir özel harekete ait değil');
+  await expect(page.getByTestId('kombo-0')).toContainText('gerçek kombo');
+  await page.keyboard.press('Control+z');
+  await expect(ates.getByTestId('komut')).toHaveText('↓↘→');
+  await expect(cift).toContainText('gerçek kombo', { timeout: 30_000 });
+  // sekme geri: hareket düzenleyici
+  await page.getByRole('tab', { name: 'HAREKETLER' }).click();
+  await expect(page.getByTestId('hareketler')).toBeVisible();
+});
+
+test('Komutlar: kombo adı değişir ve yenileyince kalır; kombo iki tıkla silinir', async ({ page }) => {
+  await enter(page);
+  await openCommands(page);
+  const name = page.getByTestId('kombo-0').getByLabel('Kombo adı');
+  await name.fill('Pehlivan açılışı');
+  await name.press('Enter');
+  await expect(page.getByTestId('kombo-0').getByLabel('Kombo adı')).toHaveValue('Pehlivan açılışı');
+  await page.reload();
+  await openCommands(page);
+  await expect(page.getByTestId('kombo-0').getByLabel('Kombo adı')).toHaveValue('Pehlivan açılışı');
+  const del = page.getByTestId('kombo-2').getByRole('button', { name: 'SİL' });
+  await del.click();
+  await expect(page.getByTestId('kombo-2').getByRole('button', { name: 'EMİN MİSİN?' })).toBeVisible();
+  await expect(page.locator('[data-testid^="kombo-"]')).toHaveCount(3);
+  await page.getByTestId('kombo-2').getByRole('button', { name: 'EMİN MİSİN?' }).click();
+  await expect(page.locator('[data-testid^="kombo-"]')).toHaveCount(2);
 });

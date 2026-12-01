@@ -8,12 +8,21 @@ import {
   createHistory,
   drawnAnim,
   hurtKeyOf,
+  motionPreset,
+  motionText,
   moveList,
   ownAnim,
+  removeCombo,
+  removeTargetCombo,
+  renameCombo,
+  renameSpecial,
+  renameTargetCombo,
   setActiveStep,
   setAttack,
   setAttackBox,
   setHurtBox,
+  setSpecialButtons,
+  setSpecialMotion,
   setStepDuration,
 } from './model';
 
@@ -137,5 +146,52 @@ describe('kombo listesi', () => {
     expect(q.fighter.combos.at(-1)).toEqual(spec);
     expect(q.fighter.attacks).toBe(p.fighter.attacks);
     expect(p.fighter.combos).toHaveLength(3);
+  });
+});
+
+describe('komutlar', () => {
+  const ates = (p: CharPack): number => p.fighter.specials.findIndex((s) => s.name === 'Ateş Topu');
+
+  test('motionPreset ön ayarları tanır; motionText okları yazar', () => {
+    const p = pack();
+    expect(motionPreset(p.fighter.specials[ates(p)]?.motion ?? [])).toBe('QCF');
+    expect(motionPreset(p.fighter.specials[0]?.motion ?? [])).toBe('DP');
+    expect(motionPreset([{ dirs: [6] }])).toBeNull();
+    expect(motionText(p.fighter.specials[ates(p)]?.motion ?? [])).toBe('↓↘→');
+  });
+
+  test('setSpecialMotion komutu değiştirir; aynısında aynı nesne', () => {
+    const p = pack();
+    const i = ates(p);
+    const q = setSpecialMotion(p, i, 'QCB');
+    expect(motionPreset(q.fighter.specials[i]?.motion ?? [])).toBe('QCB');
+    expect(q.fighter.specials[i]?.attack).toBe(p.fighter.specials[i]?.attack);
+    expect(setSpecialMotion(p, i, 'QCF')).toBe(p);
+    expect(setSpecialMotion(p, 99, 'QCB')).toBe(p);
+  });
+
+  test('setSpecialButtons yumruk / tekme grubunu yazar', () => {
+    const p = pack();
+    const i = ates(p);
+    expect(setSpecialButtons(p, i, 'TEKME').fighter.specials[i]?.buttons).toBe(64 | 128);
+    expect(setSpecialButtons(p, i, 'YUMRUK')).toBe(p);
+  });
+
+  test('adlar kırpılır; boş ya da aynı ad değişiklik değildir', () => {
+    const p = pack();
+    expect(renameSpecial(p, 0, '  Kartal Yumruğu ').fighter.specials[0]?.name).toBe('Kartal Yumruğu');
+    expect(renameSpecial(p, 0, '   ')).toBe(p);
+    expect(renameSpecial(p, 0, p.fighter.specials[0]?.name ?? '')).toBe(p);
+    expect(renameTargetCombo(p, 1, 'İkili').fighter.targetCombos[1]?.name).toBe('İkili');
+    expect(renameCombo(p, 2, 'Alçak').fighter.combos[2]?.name).toBe('Alçak');
+    expect(renameCombo(p, 9, 'x')).toBe(p);
+  });
+
+  test('kombo ve imza kombo silinir', () => {
+    const p = pack();
+    const q = removeCombo(p, 0);
+    expect(q.fighter.combos.map((c) => c.name)).toEqual(p.fighter.combos.slice(1).map((c) => c.name));
+    expect(removeTargetCombo(p, 1).fighter.targetCombos).toHaveLength(1);
+    expect(removeCombo(p, 5)).toBe(p);
   });
 });

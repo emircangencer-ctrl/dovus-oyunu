@@ -1,5 +1,13 @@
 import { type ComboSpec, type FighterDef, playCombo, proveCombo, registerFighter } from '@dovus/fight';
 import type { CharPack } from '../karakter/paket';
+import { motionMatches, motionText } from './model';
+
+const BUTTON_NAMES: Readonly<Record<number, string>> = {
+  16: 'Hafif Yumruk',
+  32: 'Ağır Yumruk',
+  64: 'Hafif Tekme',
+  128: 'Ağır Tekme',
+};
 
 /** Bir kombonun sınanması: oturuyor mu, kaç vuruş, hangi kaçış denemeleri işe yaradı. */
 export type Verdict = {
@@ -15,6 +23,13 @@ export type Verdict = {
 
 /** Kombo neden düşüyor, nasıl düzelir: kusursuz oynatmadaki ilk boşluk; yoksa eksik vuruş; yoksa kaçış. */
 function adviseFor(spec: ComboSpec, d: FighterDef, chars: [number, number], hits: number, escapes: string[]): string {
+  // komutu sonradan değişen özel hareket: kombo eski komutu giriyor
+  const stale = spec.steps.findIndex(
+    (st) => st.motion && !d.specials.some((sp) => motionMatches(sp.motion, st.motion ?? []) && sp.buttons & st.button),
+  );
+  const st = spec.steps[stale];
+  if (st?.motion)
+    return `${stale + 1}. adımın komutu (${motionText(st.motion)} + ${BUTTON_NAMES[st.button] ?? 'tuş'}) artık hiçbir özel harekete ait değil: komboyu Dene'de yeniden kaydet ya da komutu geri al.`;
   const run = playCombo(spec, chars);
   const j = run.gaps.findIndex((g) => g > 0);
   if (j >= 0) {

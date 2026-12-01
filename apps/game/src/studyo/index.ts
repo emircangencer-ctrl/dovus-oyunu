@@ -5,6 +5,7 @@ import { createDene } from './dene';
 import { createEditor } from './duzenleyici';
 import { createGate } from './giris';
 import { createCharacters } from './karakterler';
+import { createCommands } from './komutlar';
 import { openSession, type Session } from './oturum';
 import type { StudioCtx, StudioNav, StudioScreen } from './sahne';
 import { idbStore } from './taslak';
@@ -41,6 +42,10 @@ export function startStudio(canvas: HTMLCanvasElement, ui: HTMLElement): void {
     duzenle: (id) => {
       here = () => nav.duzenle(id);
       show(createEditor(id, ctx));
+    },
+    komutlar: (id) => {
+      here = () => nav.komutlar(id);
+      show(createCommands(id, ctx));
     },
     dene: (id) => show(createDene(id, ctx, here)),
   };

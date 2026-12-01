@@ -5,7 +5,7 @@ import { createFightScreen, type FightScreen, type Tempo } from '../dovus/screen
 import { type CharArt, loadArt } from '../karakter/yukle';
 import { el, setText } from '../ui/dom';
 import { comboFromAttacks, createRecorder } from './kayit';
-import { addCombo, advantageOf, setAttack, type TimingPatch } from './model';
+import { addCombo, advantageOf, motionText, setAttack, type TimingPatch } from './model';
 import type { Session } from './oturum';
 import { button, type StudioCtx, type StudioScreen, stepper } from './sahne';
 
@@ -27,7 +27,6 @@ const SPEEDS: readonly (readonly [string, number])[] = [
   ['¼', 0.25],
 ];
 const KEY_OF: Readonly<Record<number, string>> = { [LP]: 'U', [HP]: 'I', [LK]: 'J', [HK]: 'K' };
-const ARROW: Readonly<Record<number, string>> = { 1: '↙', 2: '↓', 3: '↘', 4: '←', 6: '→', 7: '↖', 8: '↑', 9: '↗' };
 const TOAST_MS = 2500;
 
 /** Çizimler bir kez yüklenir (aynı çizicide Dene her açıldığında dokular yeniden gönderilmez). */
@@ -51,7 +50,7 @@ function artFor(r: SpriteRenderer, s: Session): Promise<CharArt> {
 /** Kombo girdisinin yazılışı: komut okları, tutulan yön, tuş harfi (klavye düzeni). */
 function keysOf(spec: ComboSpec): string[] {
   return spec.steps.map((st) => {
-    const dirs = st.motion ? st.motion.map((m) => ARROW[m.dirs[0] as number] ?? '').join('') : '';
+    const dirs = st.motion ? motionText(st.motion) : '';
     const held = st.dir === DOWN ? '↓' : '';
     return `${dirs || held}${dirs || held ? ' ' : ''}${KEY_OF[st.button] ?? '?'}`;
   });

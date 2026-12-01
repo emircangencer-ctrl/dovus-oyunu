@@ -11,7 +11,12 @@ export type StudioScreen = {
   stop(): void;
   resize?(stageScale: number): void;
 };
-export type StudioNav = { karakterler(): void; duzenle(id: string): void; dene(id: string): void };
+export type StudioNav = {
+  karakterler(): void;
+  duzenle(id: string): void;
+  komutlar(id: string): void;
+  dene(id: string): void;
+};
 /** `session(id)`: karakterin oturumu; sayfa boyunca bir kez açılır, bütün ekranlar aynısını kullanır.
  *  `display()`: oyun tuvalinin çizicisi (Dene); ilk istendiğinde açılır. */
 export type StudioCtx = {
@@ -90,4 +95,39 @@ export function stepper(
       if (document.activeElement !== input) input.value = String(v);
     },
   };
+}
+
+/** Karakter ekranlarının üstü (tasarım 19–20): geri, sekmeler, DENE / YAYINLA. */
+export function characterHeader(id: string, ctx: StudioCtx, tab: 'hareketler' | 'komutlar'): HTMLElement[] {
+  const back = button('st-geri', '‹ KARAKTERLER');
+  back.addEventListener('click', () => ctx.nav.karakterler());
+  const tabs = el('div', { class: 'st-sekmeler', role: 'tablist' });
+  const TABS: readonly (readonly [string, 'hareketler' | 'komutlar' | null])[] = [
+    ['HAREKETLER', 'hareketler'],
+    ['KOMUTLAR VE KOMBOLAR', 'komutlar'],
+    ['VİDEODAN EKLE', null],
+    ['SÜRÜMLER', null],
+  ];
+  for (const [label, key] of TABS) {
+    const on = key === tab;
+    const t = el('button', {
+      class: `st-sekme${on ? ' is-on' : ''}`,
+      type: 'button',
+      role: 'tab',
+      'aria-selected': String(on),
+    });
+    t.append(el('span', {}, label));
+    if (!key) {
+      t.disabled = true;
+      t.append(el('span', { class: 'ds-btn__soon' }, 'YAKINDA'));
+    } else if (!on)
+      t.addEventListener('click', () => (key === 'hareketler' ? ctx.nav.duzenle(id) : ctx.nav.komutlar(id)));
+    tabs.append(t);
+  }
+  const top = el('div', { class: 'st-ust-eylem' });
+  const tryB = el('button', { class: 'ds-button ds-button--secondary', type: 'button' });
+  tryB.append(el('span', {}, 'DENE'));
+  tryB.addEventListener('click', () => ctx.nav.dene(id));
+  top.append(chip('YALNIZ SANA AÇIK'), tryB, soonButton('YAYINLA', false));
+  return [back, tabs, top];
 }

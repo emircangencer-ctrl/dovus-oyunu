@@ -23,7 +23,7 @@ import {
   type TimingPatch,
 } from './model';
 import type { Session } from './oturum';
-import { button, chip, type StudioCtx, type StudioScreen, soonButton, stepper, studioStage } from './sahne';
+import { button, characterHeader, type StudioCtx, type StudioScreen, stepper, studioStage } from './sahne';
 import { exportPack } from './taslak';
 
 const MB = 1024 * 1024;
@@ -72,25 +72,7 @@ export function createEditor(id: string, ctx: StudioCtx): StudioScreen {
 
   // ---------- üst ----------
   const title = stage.querySelector('.st-baslik') as HTMLElement;
-  const back = button('st-geri', '‹ KARAKTERLER');
-  back.addEventListener('click', () => ctx.nav.karakterler());
-  const tabs = el('div', { class: 'st-sekmeler', role: 'tablist' });
-  for (const [label, on] of [
-    ['HAREKETLER', true],
-    ['KOMUTLAR VE KOMBOLAR', false],
-    ['VİDEODAN EKLE', false],
-    ['SÜRÜMLER', false],
-  ] as const) {
-    const tab = el('span', { class: `st-sekme${on ? ' is-on' : ''}`, role: 'tab', 'aria-selected': String(on) }, label);
-    if (!on) tab.setAttribute('aria-disabled', 'true');
-    tabs.append(tab);
-  }
-  const top = el('div', { class: 'st-ust-eylem' });
-  const tryB = el('button', { class: 'ds-button ds-button--secondary', type: 'button' });
-  tryB.append(el('span', {}, 'DENE'));
-  tryB.addEventListener('click', () => ctx.nav.dene(id));
-  top.append(chip('YALNIZ SANA AÇIK'), tryB, soonButton('YAYINLA', false));
-  body.append(back, tabs, top);
+  body.append(...characterHeader(id, ctx, 'hareketler'));
 
   // ---------- sol: hareket listesi ----------
   const listPanel = el('section', {

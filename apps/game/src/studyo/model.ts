@@ -1,4 +1,4 @@
-import type { AttackDef, Box, ComboSpec, FighterDef } from '@dovus/fight';
+import { type AttackDef, type Box, type ComboSpec, DP, type FighterDef, type Motion, QCB, QCF } from '@dovus/fight';
 import { attackAnim, resolveSlot } from '../karakter/kare';
 import type { CharPack, PackAnim, Slot } from '../karakter/paket';
 
@@ -262,4 +262,93 @@ export function createHistory(first: CharPack, limit = 200): History {
 /** Kombo listesine ekler (Dene'de kaydedilen kombo). */
 export function addCombo(p: CharPack, spec: ComboSpec): CharPack {
   return { ...p, fighter: { ...p.fighter, combos: [...p.fighter.combos, spec] } };
+}
+
+// ---------- komutlar ve kombolar (tasarım 20) ----------
+
+export type MotionPreset = 'QCF' | 'DP' | 'QCB';
+export const MOTION_PRESETS: Readonly<Record<MotionPreset, Motion>> = { QCF, DP, QCB };
+export const PRESET_ORDER: readonly MotionPreset[] = ['QCF', 'DP', 'QCB'];
+/** tuş grupları: Hafif + Ağır Yumruk, Hafif + Ağır Tekme */
+export const BUTTON_GROUPS = { YUMRUK: 16 | 32, TEKME: 64 | 128 } as const;
+export type ButtonGroup = keyof typeof BUTTON_GROUPS;
+
+const sameMotion = (a: Motion, b: Motion): boolean =>
+  a.length === b.length &&
+  a.every((s, i) => {
+    const t = b[i];
+    return (
+      !!t && !!s.optional === !!t.optional && s.dirs.length === t.dirs.length && s.dirs.every((d, k) => d === t.dirs[k])
+    );
+  });
+
+export function motionPreset(m: Motion): MotionPreset | null {
+  return PRESET_ORDER.find((k) => sameMotion(m, MOTION_PRESETS[k])) ?? null;
+}
+
+/** sayı tuş takımı yönleri (sağa bakarken) */
+export const ARROWS: Readonly<Record<number, string>> = {
+  1: '↙',
+  2: '↓',
+  3: '↘',
+  4: '←',
+  6: '→',
+  7: '↖',
+  8: '↑',
+  9: '↗',
+};
+export const motionText = (m: Motion): string => m.map((s) => ARROWS[s.dirs[0] as number] ?? '').join('');
+/** komutun girilen bir kombo adımıyla eşleşmesi (aynı komut ve tuş grubu) */
+export const motionMatches = (a: Motion, b: Motion): boolean => sameMotion(a, b);
+
+const cleanName = (name: string): string => name.trim().replace(/\s+/g, ' ');
+
+function withFighter(p: CharPack, edit: Partial<FighterDef>): CharPack {
+  return { ...p, fighter: { ...p.fighter, ...edit } };
+}
+
+export function setSpecialMotion(p: CharPack, i: number, preset: MotionPreset): CharPack {
+  const sp = p.fighter.specials[i];
+  if (!sp || motionPreset(sp.motion) === preset) return p;
+  const specials = p.fighter.specials.map((s, k) => (k === i ? { ...s, motion: MOTION_PRESETS[preset] } : s));
+  return withFighter(p, { specials });
+}
+
+export function setSpecialButtons(p: CharPack, i: number, group: ButtonGroup): CharPack {
+  const sp = p.fighter.specials[i];
+  const buttons = BUTTON_GROUPS[group];
+  if (!sp || sp.buttons === buttons) return p;
+  return withFighter(p, { specials: p.fighter.specials.map((s, k) => (k === i ? { ...s, buttons } : s)) });
+}
+
+function renameIn<T extends { readonly name: string }>(list: readonly T[], i: number, name: string): T[] | null {
+  const item = list[i];
+  const n = cleanName(name);
+  if (!item || !n || n === item.name) return null;
+  return list.map((x, k) => (k === i ? { ...x, name: n } : x));
+}
+
+export function renameSpecial(p: CharPack, i: number, name: string): CharPack {
+  const specials = renameIn(p.fighter.specials, i, name);
+  return specials ? withFighter(p, { specials }) : p;
+}
+
+export function renameTargetCombo(p: CharPack, i: number, name: string): CharPack {
+  const targetCombos = renameIn(p.fighter.targetCombos, i, name);
+  return targetCombos ? withFighter(p, { targetCombos }) : p;
+}
+
+export function renameCombo(p: CharPack, i: number, name: string): CharPack {
+  const combos = renameIn(p.fighter.combos, i, name);
+  return combos ? withFighter(p, { combos }) : p;
+}
+
+export function removeTargetCombo(p: CharPack, i: number): CharPack {
+  if (!p.fighter.targetCombos[i]) return p;
+  return withFighter(p, { targetCombos: p.fighter.targetCombos.filter((_, k) => k !== i) });
+}
+
+export function removeCombo(p: CharPack, i: number): CharPack {
+  if (!p.fighter.combos[i]) return p;
+  return withFighter(p, { combos: p.fighter.combos.filter((_, k) => k !== i) });
 }
