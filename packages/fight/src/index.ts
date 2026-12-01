@@ -8,3 +8,4 @@ export * from './shots';
 export * from './sim';
 export * from './stage';
 export * from './types';
+export * from './validator';

@@ -6,6 +6,8 @@ import { loadBitmap, type Rgb, type SpriteRenderer, type Tex } from '@dovus/rend
  */
 
 export const BASE = '/gorsel-kanit/';
+/** doku sayfaları karakter paketinde (oyunla ortak) */
+const PAGES = '/karakterler/pehlivan/';
 
 export type Frame = { p: number; x: number; y: number; w: number; h: number };
 export type AnimStep = { f: number; t: number; hx: number; ox: number; oy: number };
@@ -44,8 +46,8 @@ export async function loadFighter(gl: SpriteRenderer): Promise<FighterSet> {
   const meta = await loadJson<FighterMeta>('pehlivan.json');
   const idx = Array.from({ length: meta.pages }, (_, i) => i);
   const [cols, masks] = await Promise.all([
-    Promise.all(idx.map((i) => loadBitmap(`${BASE}pehlivan_${i}.webp`))),
-    Promise.all(idx.map((i) => loadBitmap(`${BASE}pehlivan_maske_${i}.webp`, { mask: true }))),
+    Promise.all(idx.map((i) => loadBitmap(`${PAGES}sayfa_${i}.webp`))),
+    Promise.all(idx.map((i) => loadBitmap(`${PAGES}maske_${i}.webp`, { mask: true }))),
   ]);
   return {
     meta,

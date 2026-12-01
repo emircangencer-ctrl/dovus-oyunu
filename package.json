@@ -14,7 +14,8 @@
     "test": "pnpm gen:version && vitest run",
     "build": "pnpm gen:version && pnpm -r --if-present build",
     "e2e": "playwright test",
-    "dev": "wrangler dev"
+    "dev": "wrangler dev",
+    "paket:pehlivan": "tsx tools/paket/pehlivan.ts"
   },
   "devDependencies": {
     "@biomejs/biome": "2.6.9",
@@ -22,6 +23,7 @@
     "@types/fontkit": "2.0.9",
     "@types/node": "22.20.5",
     "fontkit": "3.0.0",
+    "tsx": "4.23.15",
     "typescript": "7.0.2",
     "vitest": "5.1.1",
     "wrangler": "4.168.0"
