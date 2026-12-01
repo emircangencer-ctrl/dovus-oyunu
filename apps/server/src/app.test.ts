@@ -17,3 +17,33 @@ describe('API', () => {
     expect(await res.json()).toEqual({ error: 'not_found' });
   });
 });
+
+describe('Stüdyo giriş kilidi', () => {
+  const env = { STUDYO_ANAHTARI: 'dogru-anahtar-123' };
+  const post = (headers: Record<string, string>, e: Record<string, string> = env) =>
+    app.request('/api/studyo/oturum', { method: 'POST', headers }, e);
+
+  it('doğru anahtar 204 döner, önbelleğe alınmaz', async () => {
+    const res = await post({ 'x-studyo-anahtari': 'dogru-anahtar-123' });
+    expect(res.status).toBe(204);
+    expect(res.headers.get('cache-control')).toBe('no-store');
+  });
+  it('yanlış ya da eksik anahtar 401', async () => {
+    for (const h of [{ 'x-studyo-anahtari': 'yanlis' }, {}] as Record<string, string>[]) {
+      const res = await post(h);
+      expect(res.status).toBe(401);
+      expect(await res.json()).toEqual({ error: 'anahtar_yanlis' });
+      expect(res.headers.get('cache-control')).toBe('no-store');
+    }
+  });
+  it('sunucuda anahtar tanımlı değilse 503', async () => {
+    const res = await post({ 'x-studyo-anahtari': 'herhangi' }, {});
+    expect(res.status).toBe(503);
+    expect(await res.json()).toEqual({ error: 'anahtar_tanimsiz' });
+  });
+  it('yalnız POST: GET JSON 404', async () => {
+    const res = await app.request('/api/studyo/oturum', {}, env);
+    expect(res.status).toBe(404);
+    expect(await res.json()).toEqual({ error: 'not_found' });
+  });
+});

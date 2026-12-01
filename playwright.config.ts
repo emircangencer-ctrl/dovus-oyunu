@@ -47,7 +47,8 @@ export default defineConfig({
   webServer: remoteUrl
     ? undefined
     : {
-        command: 'pnpm exec wrangler dev --port 8787',
+        // Stüdyo girişi için yalnız deneme değeri (gerçek anahtar Cloudflare'da gizli değişken)
+        command: 'pnpm exec wrangler dev --port 8787 --var STUDYO_ANAHTARI:e2e-deneme-anahtari',
         url: 'http://localhost:8787/api/health',
         reuseExistingServer: !process.env.CI,
         timeout: 120_000,
