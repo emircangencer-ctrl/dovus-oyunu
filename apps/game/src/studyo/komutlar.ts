@@ -158,7 +158,7 @@ export function createCommands(id: string, ctx: StudioCtx): StudioScreen {
     const arrows = el('span', { class: 'st-komut-oklar', 'data-testid': 'komut' });
     const keys = el('span', { class: 'st-komut-tuslar' });
     const cmd = el('div', { class: 'st-komut-satir' });
-    cmd.append(prev, arrows, next, el('span', { class: 'st-arti' }, '+'), keys);
+    cmd.append(prev, arrows, next, el('span', { class: 'st-komut-arti' }, '+'), keys);
     const groups = el('div', { class: 'st-komut-grup' });
     const groupBs = (Object.keys(BUTTON_GROUPS) as ButtonGroup[]).map((g) => {
       const b = button('st-mini st-mini--kucuk', g);

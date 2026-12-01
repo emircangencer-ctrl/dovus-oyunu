@@ -138,17 +138,17 @@ export function createDene(id: string, ctx: StudioCtx, back: () => void): Studio
     b.addEventListener('mousedown', (e) => e.preventDefault());
     return b;
   };
-  const boxesB = noFocus(button('st-mini is-on', 'KUTULAR'));
+  const boxesB = noFocus(button('st-mini st-mini--kucuk is-on', 'KUTULAR'));
   boxesB.addEventListener('click', () => {
     tempo.boxes = !tempo.boxes;
     boxesB.classList.toggle('is-on', tempo.boxes);
   });
   const speedBs = SPEEDS.map(([label, v]) => {
-    const b = noFocus(button(`st-mini${v === 1 ? ' is-on' : ''}`, label));
+    const b = noFocus(button(`st-mini st-mini--kucuk${v === 1 ? ' is-on' : ''}`, label));
     b.addEventListener('click', () => setSpeed(v));
     return b;
   });
-  const stepB = noFocus(button('st-mini', 'KARE KARE'));
+  const stepB = noFocus(button('st-mini st-mini--kucuk', 'KARE KARE'));
   stepB.addEventListener('click', () => setSpeed(0));
   viewRow.append(boxesB, ...speedBs, stepB);
   const stepHint = el('p', { class: 'st-not st-dene-ipucu' });

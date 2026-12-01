@@ -850,7 +850,7 @@
 }
 
 .st-dene-panel .st-kv {
-  height: 42px;
+  height: 40px;
 }
 
 .st-dene-serit {
@@ -865,7 +865,7 @@
 .st-dene-dugmeler {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
+  gap: 6px;
   padding: 0 24px;
 }
 
@@ -962,16 +962,16 @@ button.st-sekme:hover:not(:disabled, .is-on) {
   display: flex;
   flex-direction: column;
   gap: 20px;
-  max-height: 588px;
+  max-height: 600px;
   overflow-y: auto;
 }
 
 .st-komut-kart {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 8px;
   min-width: 0;
-  padding: 16px 24px;
+  padding: 8px 24px;
   box-sizing: border-box;
 }
 
@@ -1121,6 +1121,13 @@ button.st-sekme:hover:not(:disabled, .is-on) {
 }
 
 .st-ipuclari--komut {
-  left: auto;
+  position: absolute;
   right: 64px;
+  bottom: 24px;
+  left: auto;
+}
+
+.st-komut-arti {
+  font: 400 30px / 1 var(--font-pixel);
+  color: var(--text-muted);
 }
