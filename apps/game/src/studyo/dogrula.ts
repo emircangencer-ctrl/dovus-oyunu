@@ -1,4 +1,4 @@
-import { proveCombo, registerFighter } from '@dovus/fight';
+import { type ComboSpec, type FighterDef, playCombo, proveCombo, registerFighter } from '@dovus/fight';
 import type { CharPack } from '../karakter/paket';
 
 /** Bir kombonun sınanması: oturuyor mu, kaç vuruş, hangi kaçış denemeleri işe yaradı. */
@@ -8,8 +8,24 @@ export type Verdict = {
   readonly hits: number;
   readonly expected: number;
   readonly escapes: string[];
+  /** neden ve çare (gerçek komboda boş) */
+  readonly advice: string;
   readonly error?: string;
 };
+
+/** Kombo neden düşüyor, nasıl düzelir: kusursuz oynatmadaki ilk boşluk; yoksa eksik vuruş; yoksa kaçış. */
+function adviseFor(spec: ComboSpec, d: FighterDef, chars: [number, number], hits: number, escapes: string[]): string {
+  const run = playCombo(spec, chars);
+  const j = run.gaps.findIndex((g) => g > 0);
+  if (j >= 0) {
+    const n = run.gaps[j] as number;
+    const a1 = d.attacks[run.hitAttacks[j] ?? -1]?.name ?? 'önceki saldırı';
+    const a2 = d.attacks[run.hitAttacks[j + 1] ?? -1]?.name ?? 'sonraki saldırı';
+    return `${j + 1}. ile ${j + 2}. vuruş arasında ${n} kare boşluk: ${a1} sersemletmesini ${n} artır ya da ${a2} başlangıcını ${n} kısalt.`;
+  }
+  if (hits < spec.hits) return `Kusursuz oynatmada ${hits} / ${spec.hits} vuruş: saldırı ulaşmıyor ya da bağlanmıyor.`;
+  return escapes.length ? `Rakip ${escapes[0]} ile kurtuluyor.` : '';
+}
 
 /**
  * Paketin kombo listesini gerçek simülasyonla sınar (doğrulayıcı: kusursuz saldıran + altı kaçış). Kadroya paketin
@@ -20,12 +36,14 @@ export function judge(p: CharPack): Verdict[] {
   return p.fighter.combos.map((spec) => {
     try {
       const r = proveCombo(spec, [i, i]);
+      const escapes = r.escapes.map((e) => `${e.kind} (ilk vuruştan ${e.from} kare sonra)`);
       return {
         name: spec.name,
         ok: r.ok,
         hits: r.hits,
         expected: spec.hits,
-        escapes: r.escapes.map((e) => `${e.kind} (${e.from + 1}. adımdan sonra)`),
+        escapes,
+        advice: r.ok ? '' : adviseFor(spec, p.fighter, [i, i], r.hits, escapes),
       };
     } catch (err) {
       return {
@@ -34,6 +52,7 @@ export function judge(p: CharPack): Verdict[] {
         hits: 0,
         expected: spec.hits,
         escapes: [],
+        advice: 'Kombo adımları okunamadı.',
         error: err instanceof Error ? err.message : String(err),
       };
     }

@@ -464,7 +464,7 @@ export function createEditor(id: string, ctx: StudioCtx): StudioScreen {
       vChip.className = `st-cip st-cip--${ok === verdicts.length ? 'ok' : 'bad'}`;
       vChip.title = verdicts
         .filter((v) => !v.ok)
-        .map((v) => `${v.name}: ${v.error ?? (v.escapes.join(', ') || `${v.hits}/${v.expected} vuruş`)}`)
+        .map((v) => `${v.name}: ${v.advice}`)
         .join('\n');
     }
   }

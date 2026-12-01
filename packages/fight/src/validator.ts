@@ -59,7 +59,15 @@ export interface ComboRun {
   /** ilk ve son isabet kareleri (oynatma içi sıra); isabet yoksa -1 */
   readonly firstHit: number;
   readonly lastHit: number;
+  /** her isabetin karesi ve o karede saldıranın saldırı sırası */
+  readonly hitFrames: readonly number[];
+  readonly hitAttacks: readonly number[];
+  /** isabet i ile i+1 arasında savunanın serbest kaldığı kare sayısı (gerçek komboda hep 0) */
+  readonly gaps: readonly number[];
 }
+
+/** Savunan bu durumlarda serbesttir: blok yapabilir, zıplayabilir, vurabilir. */
+const FREE: ReadonlySet<number> = new Set([ST.IDLE, ST.WALK_F, ST.WALK_B, ST.CROUCH]);
 
 /**
  * Komboyu kusursuz zamanlamayla oynat. Her adım, önceki adımın saldırısı temas edince (donma sırasında) girilir;
@@ -88,6 +96,10 @@ export function playCombo(
   let firstHit = -1;
   let lastHit = -1;
   let prevCombo = 0;
+  const hitFrames: number[] = [];
+  const hitAttacks: number[] = [];
+  const gaps: number[] = [];
+  let free = 0;
 
   const load = (f: Fighter): void => {
     const st = spec.steps[stepI];
@@ -124,15 +136,20 @@ export function playCombo(
       load(a);
     }
     const c = s.fighters[1].combo;
+    // kombo sayacı yükseldi (boşluktan sonra sayaç 0'dan yeniden başlar): isabet
     if (c > prevCombo) {
       if (firstHit < 0) firstHit = k;
+      else gaps.push(free);
       lastHit = k;
-    }
+      hitFrames.push(k);
+      hitAttacks.push(a.attack);
+      free = 0;
+    } else if (firstHit >= 0 && FREE.has(s.fighters[1].state)) free++;
     prevCombo = c;
     maxCombo = Math.max(maxCombo, c);
     if (stepI >= spec.steps.length && queue.length === 0 && lastHit >= 0 && k > lastHit + 90) break;
   }
-  return { maxCombo, firstHit, lastHit };
+  return { maxCombo, firstHit, lastHit, hitFrames, hitAttacks, gaps };
 }
 
 export interface ComboProof {

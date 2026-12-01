@@ -1,6 +1,6 @@
 import { LK, LP } from '@dovus/engine';
 import { describe, expect, test } from 'vitest';
-import { KUKLA } from './kukla';
+import { KUKLA, registerFighter } from './kukla';
 import { QCF } from './motion';
 import { playCombo, proveCombo } from './validator';
 
@@ -26,5 +26,27 @@ describe('kombo doğrulayıcı: kuklanın kombo listesi', () => {
     const spec = KUKLA.combos[0];
     if (!spec) throw new Error('kombo yok');
     expect(playCombo(spec).maxCombo).toBe(spec.hits);
+  });
+});
+
+describe('kombo doğrulayıcı: boşluk ölçümü', () => {
+  test('gerçek kombolarda vuruşlar arası boşluk yok', () => {
+    for (const spec of KUKLA.combos) {
+      const run = playCombo(spec);
+      expect(run.hitFrames.length).toBe(run.maxCombo);
+      expect(run.hitAttacks.length).toBe(run.hitFrames.length);
+      expect(run.gaps).toEqual(new Array(run.hitFrames.length - 1).fill(0));
+    }
+  });
+
+  test('sersemletmesi kısalan hafif yumruktan sonra savunan serbest kalır: boşluk ölçülür', () => {
+    const attacks = KUKLA.attacks.slice();
+    attacks[0] = { ...(attacks[0] as (typeof attacks)[number]), hitstun: 1 };
+    const i = registerFighter({ ...KUKLA, id: 'bozuk-kukla', attacks });
+    const spec = KUKLA.combos[0];
+    if (!spec) throw new Error('kombo yok');
+    const run = playCombo(spec, [i, i]);
+    expect(run.hitAttacks[0]).toBe(0);
+    expect(run.gaps[0]).toBeGreaterThan(0);
   });
 });

@@ -27,8 +27,14 @@ describe('kombo doğrulayıcı', () => {
     expect(v[2]?.ok).toBe(true);
   }, 60_000);
 
-  test('kare verisi bozulunca kombo kaçılabilir olur', () => {
-    const v = judge(setAttack(pack(), 0, { hitstun: 1 }));
-    expect(v.some((x) => !x.ok)).toBe(true);
+  test('kare verisi bozulunca kombo kaçılabilir olur; neden ve çare yazılır', () => {
+    const p = setAttack(pack(), 0, { hitstun: 1 });
+    const v = judge(p);
+    const bad = v.find((x) => !x.ok);
+    expect(bad).toBeTruthy();
+    expect(bad?.advice).toMatch(/kare boşluk/);
+    expect(bad?.advice).toContain(p.fighter.attacks[0]?.name as string);
+    for (const e of bad?.escapes ?? []) expect(e).toMatch(/\(ilk vuruştan \d+ kare sonra\)$/);
+    for (const x of v.filter((y) => y.ok)) expect(x.advice).toBe('');
   }, 60_000);
 });
