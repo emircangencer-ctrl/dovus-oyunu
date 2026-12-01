@@ -16,6 +16,9 @@ if (!canvas || !ui) throw new Error('Sayfa iskeleti eksik: #oyun veya #arayuz bu
 const path = location.pathname.replace(/\/+$/, '');
 if (path === '/hiz-testi') {
   void import('./hiz-testi/index').then((m) => m.startSpeedTest(canvas, ui));
+} else if (path === '/studyo') {
+  // Karakter Stüdyosu: yalnız yönetici (anahtarla); oyundan ayrı yüklenir
+  void import('./studyo/index').then((m) => m.startStudio(canvas, ui));
 } else if (path === '/gorsel-kanit') {
   // Görsel kanıt denemesi: 3D destekli piksel dövüşçü + hareketli sahne (geçici sayfa)
   void import('./gorsel-kanit/index').then((m) => m.startShowcase(canvas, ui));
