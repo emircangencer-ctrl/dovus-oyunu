@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<title>Stüdyo · Videodan ekle</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="/_blob/1175b57831adf53de9e9795d8a929a8c">
+</head>
+<body>
+<x-dc>
+<helmet><style>
+body{margin:0}
+.cap{display:block;font:400 26.667px/1 var(--font-pixel);color:var(--text-muted);letter-spacing:.04em;margin:0;padding:14px 24px 8px}
+.mv{display:flex;align-items:center;width:100%;height:44px;padding:0 24px;box-sizing:border-box;background:none;border:0;color:var(--text-primary);font:400 32px/1 var(--font-pixel);text-align:left}
+.mv.is-on{background:var(--navy-600);box-shadow:inset 6px 0 0 var(--ember-500)}
+.dot{display:inline-block;width:14px;height:14px;border-radius:50%;margin-right:16px;flex:none}
+.d-ok{background:var(--go-500)}
+.d-ph{box-shadow:inset 0 0 0 3px var(--gold-400)}
+.d-no{box-shadow:inset 0 0 0 3px var(--ink-500)}
+.fd{display:flex;justify-content:space-between;align-items:center;height:46px;padding:0 24px;font:400 32px/1 var(--font-pixel);color:var(--text-secondary)}
+.fd b{font-weight:400;color:var(--text-primary)}
+.stp{display:inline-flex;align-items:center;gap:6px}
+.stp button{width:34px;height:40px;border:0;background:var(--navy-700);color:var(--text-secondary);font:400 32px/1 var(--font-pixel)}
+.stp b{display:inline-block;min-width:64px;text-align:center;background:var(--navy-900);box-shadow:inset 0 0 0 2px var(--navy-600);padding:4px 0;font-weight:400;color:var(--text-primary)}
+.chk{background:repeating-conic-gradient(var(--navy-800) 0 25%, var(--navy-700) 0 50%) 0 0 / 40px 40px}
+.tl{display:flex;flex-direction:column;align-items:center;justify-content:space-between;width:62px;height:104px;padding:4px 0;box-sizing:border-box;background:var(--navy-800);box-shadow:inset 0 0 0 2px var(--navy-600);font:400 26.667px/1 var(--font-pixel);color:var(--text-muted)}
+.tl img{height:62px}
+.tl.is-on{box-shadow:inset 0 0 0 4px var(--ember-500);color:var(--text-primary)}
+.mini{display:inline-flex;align-items:center;gap:8px;height:44px;padding:0 16px;border:0;background:var(--navy-800);box-shadow:inset 0 0 0 2px var(--navy-600);color:var(--text-secondary);font:400 28px/1 var(--font-pixel)}
+.mini.is-on{background:var(--navy-600);color:var(--text-primary);box-shadow:inset 0 0 0 2px var(--ember-500)}
+.mini svg{width:22px;height:22px}
+.sw{display:inline-block;width:18px;height:18px;flex:none}
+.card{position:absolute;box-sizing:border-box}
+.k{display:inline-flex;align-items:center;justify-content:center;min-width:44px;height:44px;padding:0 10px;box-sizing:border-box;background:var(--navy-700);box-shadow:inset 0 -4px 0 var(--navy-900),inset 0 0 0 2px var(--navy-600);font:400 28px/1 var(--font-pixel);color:var(--text-primary)}
+.seq{display:flex;align-items:center;gap:10px;flex-wrap:wrap;font:400 30px/1 var(--font-pixel);color:var(--text-secondary)}
+.seq svg{width:34px;height:34px}
+.okt{color:var(--go-500)}
+.bad{color:var(--stop-300)}
+.warn{color:var(--gold-300)}
+.bar{height:12px;background:var(--navy-900);box-shadow:inset 0 0 0 2px var(--navy-600);position:relative}
+.bar i{position:absolute;left:2px;top:2px;bottom:2px;background:var(--go-500)}
+</style></helmet>
+<div class="scr">
+  <img class="scr-bg" src="/_blob/577fbaa8cd849b446681e0579d36c056" alt=""><div class="scr-dim"></div>
+  <div class="scr-title"><h1 class="ui-title">PEHLİVAN</h1></div>
+  <div class="tabs" style="position: absolute; left: 64px; top: 176px"><span class="tab"><span>HAREKETLER</span></span><span class="tab"><span>KOMUTLAR VE KOMBOLAR</span></span><span class="tab is-on"><span>VİDEODAN EKLE</span></span><span class="tab"><span>SÜRÜMLER</span></span></div>
+  <div style="position: absolute; right: 64px; top: 60px; display: flex; gap: 24px; align-items: center"><span class="chip">YALNIZ SANA AÇIK</span><button class="ds-button ds-button--secondary" style="min-width: 0"><span>DENE</span></button><button class="ds-button" style="min-width: 0"><span>YAYINLA</span></button></div>
+  <section class="card" style="left: 64px; top: 260px; width: 1180px; height: 160px; border: 4px dashed var(--ember-500); background: rgba(10,14,30,.6); display: flex; align-items: center; gap: 32px; padding: 0 40px" aria-label="Video bırakma alanı">
+    <svg viewBox="0 0 24 24" width="80" height="80" aria-hidden="true"><path d="M12 16V4M7 9l5-5 5 5M4 16v4h16v-4" fill="none" stroke="var(--ember-400)" stroke-width="2"/></svg>
+    <div><p style="margin: 0; font: 400 40px/1.1 var(--font-pixel); color: var(--text-primary)">Canva videolarını buraya sürükle</p>
+    <p style="margin: 8px 0 0; font: 400 28px/1.1 var(--font-pixel); color: var(--text-muted)">MP4 · yeşil fon · sabit kamera · 16:9 · birden çok video olur</p></div>
+  </section>
+  <h2 class="cap" style="position: absolute; left: 40px; top: 444px">BULUNAN ÇEKİMLER · 4 · her çekimi bir harekete ver</h2>
+  <section class="ds-panel card" style="left: 64px; top: 484px; width: 280px; height: 340px; min-width: 0; padding: 0" aria-label="Çekim 1 · 0,6 sn">
+    <img src="/_blob/97dc6590874d8059451d63aa4f52b12e" alt="" style="width: 280px; height: 192px; object-fit: cover; display: block">
+    <div style="padding: 12px 16px; display: flex; flex-direction: column; gap: 10px; font: 400 28px/1 var(--font-pixel)">
+      <span style="color: var(--text-secondary)">Çekim 1 · 0,6 sn</span>
+      <button class="mini" style="justify-content: space-between; width: 100%"><span class="arr">‹</span><span style="color: var(--text-primary)">Yürü ileri</span><span class="arr">›</span></button>
+      <span style="color: var(--gold-300); font-size: 24px">YERİNE KOYAR</span>
+    </div>
+  </section>
+  <section class="ds-panel card" style="left: 364px; top: 484px; width: 280px; height: 340px; min-width: 0; padding: 0" aria-label="Çekim 2 · 0,9 sn">
+    <img src="/_blob/f0f3a80e4ac9ad782d76bd26c5b65f32" alt="" style="width: 280px; height: 192px; object-fit: cover; display: block">
+    <div style="padding: 12px 16px; display: flex; flex-direction: column; gap: 10px; font: 400 28px/1 var(--font-pixel)">
+      <span style="color: var(--text-secondary)">Çekim 2 · 0,9 sn</span>
+      <button class="mini" style="justify-content: space-between; width: 100%"><span class="arr">‹</span><span style="color: var(--text-primary)">Ağır Tekme</span><span class="arr">›</span></button>
+      <span style="color: var(--gold-300); font-size: 24px">YERİNE KOYAR</span>
+    </div>
+  </section>
+  <section class="ds-panel card" style="left: 664px; top: 484px; width: 280px; height: 340px; min-width: 0; padding: 0" aria-label="Çekim 3 · 1,4 sn">
+    <img src="/_blob/374358ce6b9bfd29f9a23f2fd623e67b" alt="" style="width: 280px; height: 192px; object-fit: cover; display: block">
+    <div style="padding: 12px 16px; display: flex; flex-direction: column; gap: 10px; font: 400 28px/1 var(--font-pixel)">
+      <span style="color: var(--text-secondary)">Çekim 3 · 1,4 sn</span>
+      <button class="mini" style="justify-content: space-between; width: 100%"><span class="arr">‹</span><span style="color: var(--text-primary)">Ateş Topu</span><span class="arr">›</span></button>
+      <span style="color: var(--gold-300); font-size: 24px">YERİNE KOYAR</span>
+    </div>
+  </section>
+  <section class="ds-panel card" style="left: 964px; top: 484px; width: 280px; height: 340px; min-width: 0; padding: 0" aria-label="Çekim 4 · 0,7 sn">
+    <img src="/_blob/7385a45bd0c0d56aa50e1fbe8e2b5e03" alt="" style="width: 280px; height: 192px; object-fit: cover; display: block">
+    <div style="padding: 12px 16px; display: flex; flex-direction: column; gap: 10px; font: 400 28px/1 var(--font-pixel)">
+      <span style="color: var(--text-secondary)">Çekim 4 · 0,7 sn</span>
+      <button class="mini" style="justify-content: space-between; width: 100%"><span class="arr">‹</span><span style="color: var(--text-primary)">Seç…</span><span class="arr">›</span></button>
+      <span style="color: var(--text-muted); font-size: 24px">ATANMADI</span>
+    </div>
+  </section>
+  <section style="position: absolute; left: 64px; top: 852px; width: 1180px" aria-label="İşlem durumu">
+    <div style="display: flex; justify-content: space-between; font: 400 30px/1 var(--font-pixel); color: var(--text-secondary); margin-bottom: 10px"><span>Ekran kartında işleniyor · 142 / 211 kare</span><span>3 sn kaldı</span></div>
+    <div class="bar" style="height: 18px"><i style="width: 67%; background: var(--ember-500)"></i></div>
+    <div style="display: flex; gap: 16px; margin-top: 20px"><button class="ds-button" style="min-width: 0"><span>HAREKETLERE EKLE (3)</span></button><button class="ds-button ds-button--secondary" style="min-width: 0"><span>VAZGEÇ</span></button></div>
+  </section>
+  <section class="ds-panel" style="position: absolute; left: 1276px; top: 260px; width: 580px; height: 732px; min-width: 0; padding: 16px 0; box-sizing: border-box" aria-label="İşleme ayarları">
+    <h2 class="ds-panel__title" style="padding: 0 24px; font-size: 37.333px">İşleme · Çekim 2</h2>
+    <div style="display: flex; gap: 16px; padding: 12px 24px">
+      <figure style="margin: 0; flex: 1"><img src="/_blob/f0f3a80e4ac9ad782d76bd26c5b65f32" alt="İşlenmeden önce: yeşil fonlu kare" style="width: 100%; height: 250px; object-fit: cover; display: block"><figcaption class="cap" style="padding: 8px 0 0">ÖNCE</figcaption></figure>
+      <figure style="margin: 0; flex: 1"><div class="chk" style="height: 250px; display: flex; justify-content: center; align-items: flex-end"><img src="/_blob/1d859bde65ad71bb88e7a43b1a409f17" alt="İşlendikten sonra: şeffaf fonlu, dış hatlı kare" style="height: 240px"></div><figcaption class="cap" style="padding: 8px 0 0">SONRA</figcaption></figure>
+    </div>
+    <div class="fd"><span>Yeşil fon</span><b>OTOMATİK</b></div>
+    <div class="fd"><span>Yer gölgesi</span><b class="okt">TEMİZLENDİ</b></div>
+    <div class="fd"><span>Dış hat</span><span class="stp"><button aria-label="Dış hat incelt">‹</button><b>2 px</b><button aria-label="Dış hat kalınlaştır">›</button></span></div>
+    <div class="fd"><span>Kıspet maskesi</span><b class="okt">VAR</b></div>
+    <div class="fd"><span>Vuruş karesi</span><b>ÖNERİLDİ · 10</b></div>
+    <div class="fd"><span>Kare sayısı</span><b>24 → 16</b></div>
+  </section>
+  <div class="hints" style="left: auto; right: 64px; bottom: 28px"><span><span class="key"><i class="ico ico-left"></i><i class="ico ico-right"></i></span>Çekim</span><span><span class="key">Enter</span>Hareket seç</span><span><span class="key">Esc</span>Geri</span></div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1920,"height":1080}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {};
+  }
+}
+</script>
+</body>
+</html>

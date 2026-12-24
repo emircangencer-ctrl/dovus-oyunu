@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<title>Online lobi</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="/_blob/1175b57831adf53de9e9795d8a929a8c">
+</head>
+<body>
+<x-dc>
+<helmet><style>body{margin:0}</style></helmet>
+<div class="scr">
+  <img class="scr-bg" src="/_blob/577fbaa8cd849b446681e0579d36c056" alt=""><div class="scr-dim"></div>
+  <div class="scr-title"><h1 class="ui-title">ÇEVRİMİÇİ</h1></div>
+  <div style="position: absolute; right: 64px; top: 64px" class="tabs"><span class="tab"><span>GÜNDELİK</span></span><span class="tab is-on"><span>SIRALI</span></span></div>
+
+  <section class="ds-panel" style="position: absolute; left: 64px; top: 200px; width: 640px; min-width: 0; padding: 28px 0" aria-label="Çevrimiçi oyuncular">
+    <h2 class="ds-panel__title" style="padding: 0 32px">Çevrimiçi · 5</h2>
+    <button class="row is-focused"><span style="display: flex; align-items: center; gap: 14px"><span class="dot dot--ok"></span>ŞİMŞEK <span class="ds-tier ds-tier--elmas"><span>ELMAS</span></span></span><span class="val" style="color: var(--focus-ring)">DAVET ET ›</span></button>
+    <button class="row"><span style="display: flex; align-items: center; gap: 14px"><span class="dot dot--ok"></span>ÇELİK <span class="ds-tier ds-tier--gumus"><span>GÜMÜŞ</span></span></span><span class="sec">38 ms</span></button>
+    <button class="row"><span style="display: flex; align-items: center; gap: 14px"><span class="dot dot--ok"></span>KAPLAN <span class="ds-tier ds-tier--bronz"><span>BRONZ</span></span></span><span class="sec">95 ms</span></button>
+    <button class="row"><span style="display: flex; align-items: center; gap: 14px"><span class="dot dot--mid"></span>YILDIZ <span class="muted">maçta</span></span><span class="sec">İZLE</span></button>
+    <button class="row"><span style="display: flex; align-items: center; gap: 14px"><span class="dot dot--off"></span>ATEŞ <span class="muted">menüde</span></span><span class="sec">160 ms</span></button>
+    <p class="note" style="padding: 16px 32px 0">Yalnızca davetle gelen aile üyeleri görünür.</p>
+  </section>
+
+  <section class="ds-panel" style="position: absolute; left: 752px; top: 200px; width: 560px; min-width: 0; padding: 32px 40px" aria-label="Sıralı maç kuyruğu">
+    <h2 class="ds-panel__title">Sıralı maç</h2>
+    <p class="ds-panel__body">Puanına yakın bir rakip aranıyor. Beklerken antrenman yapabilirsin.</p>
+    <div style="display: flex; flex-direction: column; align-items: center; gap: 12px; margin: 40px 0">
+      <span class="pixel-xl">0:24</span>
+      <span class="ui-caption sec">Kuyrukta sen + 1 kişi · aralık ±200 puan</span>
+    </div>
+    <div style="display: flex; flex-direction: column; gap: 20px">
+      <button class="ds-button ds-button--secondary" style="min-width: 0; width: 100%; background: var(--navy-600)"><span>ARAMAYI DURDUR</span></button>
+      <button class="ds-button ds-button--secondary" style="min-width: 0; width: 100%; background: var(--navy-600)"><span>BEKLERKEN ANTRENMAN</span></button>
+    </div>
+  </section>
+
+  <div style="position: absolute; left: 1360px; top: 200px; width: 496px; display: flex; flex-direction: column; gap: 24px">
+    <div class="ds-toast" role="status" style="min-width: 0; flex-direction: column; align-items: flex-start; gap: 16px; padding: 24px">
+      <span style="display: flex; align-items: center; gap: 12px"><span class="ds-toast__dot" style="background: var(--ember-400)"></span><span class="ds-toast__kind" style="color: var(--ember-400)">DAVET</span></span>
+      <span>ÇELİK seni Gündelik maça çağırıyor</span>
+      <span style="display: flex; gap: 16px"><span class="chip">X Kabul</span><span class="chip">Y Reddet</span></span>
+    </div>
+    <section class="ds-panel" style="min-width: 0; padding: 28px 0" aria-label="Bağlantı kalitesi">
+      <h2 class="ds-panel__title" style="padding: 0 28px">Bağlantın</h2>
+      <div class="row"><span>Gecikme</span><span class="val">42 ms</span></div>
+      <div class="row"><span>Dalgalanma</span><span class="val">3 ms</span></div>
+      <div class="row"><span>Paket kaybı</span><span class="val">%0</span></div>
+      <div class="row"><span>Giriş gecikmesi</span><span class="val">2 kare · otomatik</span></div>
+      <div class="row"><span>Durum</span><span class="val ok"><span class="dot dot--ok"></span>İYİ</span></div>
+    </section>
+  </div>
+
+  <div class="hints"><span><span class="key"><i class="ico ico-up"></i><i class="ico ico-down"></i></span>Oyuncu</span><span><span class="key">A</span>Davet et</span><span><span class="key">X</span>Daveti kabul et</span><span><span class="key">LB/RB</span>Gündelik / Sıralı</span><span><span class="key">B</span>Geri</span><span class="sp"></span><span><span class="key">Seç</span>Bağlantı testi</span></div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1920,"height":1080}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {};
+  }
+}
+</script>
+</body>
+</html>

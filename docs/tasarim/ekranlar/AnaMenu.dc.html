@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<title>Ana menü</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="/_blob/1175b57831adf53de9e9795d8a929a8c">
+</head>
+<body>
+<x-dc>
+<helmet><style>body{margin:0}</style></helmet>
+<div class="scr">
+  <img class="scr-bg" src="/_blob/577fbaa8cd849b446681e0579d36c056" alt=""><div class="scr-dim"></div>
+  <img src="/_blob/c549bc5b4df192a73513423143409e0d" alt="SysKO" style="position: absolute; left: 700px; top: 20px; width: 520px; height: auto; image-rendering: auto">
+  <div class="ds-plate ds-plate--big" style="position: absolute; right: 48px; top: 48px; display: flex; align-items: center; gap: 20px; padding: 4px 24px">
+    <span class="ui-menu" style="color: var(--text-primary); text-shadow: 0 2px 0 var(--ink-950)">KAPTAN</span>
+    <span class="ds-tier ds-tier--altin"><span>ALTIN <span class="ds-tier__rating">1543</span></span></span>
+  </div>
+  <nav style="position: absolute; left: 72px; top: 236px; width: 600px; display: flex; flex-direction: column; gap: 14px" aria-label="Ana menü">
+    <button class="ds-btn ds-btn--go ds-btn--wide">ARCADE</button>
+    <button class="ds-btn ds-btn--wide">VERSUS</button>
+    <button class="ds-btn ds-btn--wide is-focused" aria-current="true">ÇEVRİMİÇİ OYNA</button>
+    <button class="ds-btn ds-btn--wide">TURNUVA</button>
+    <button class="ds-btn ds-btn--wide">ANTRENMAN</button>
+    <button class="ds-btn ds-btn--wide">PROFİL VE SIRALAMA</button>
+    <button class="ds-btn ds-btn--wide">AYARLAR</button>
+  </nav>
+  <section class="ds-panel ds-panel--ribbon" style="position: absolute; left: 744px; top: 286px; width: 1112px; height: 570px">
+    <span class="ds-ribbon">ÇEVRİMİÇİ OYNA</span>
+    <p class="ds-panel__body" style="padding: 0 8px">Uzaktaki ailenle maç yap. Gündelik maçlar puanı etkilemez; Sıralı maçlar sezon sıralamana işler.</p>
+    <div style="display: flex; gap: 16px; margin: 24px 8px">
+      <span class="chip"><span class="dot dot--ok"></span>4 kişi çevrimiçi</span>
+      <span class="chip">Sıralı kuyrukta 1 kişi</span>
+    </div>
+    <table class="ds-table" style="width: 100%">
+      <thead><tr><th>OYUNCU</th><th>DURUM</th><th>LİG</th></tr></thead>
+      <tbody>
+        <tr><td>ŞİMŞEK</td><td class="ok">Hazır</td><td><span class="ds-tier ds-tier--elmas"><span>ELMAS</span></span></td></tr>
+        <tr><td>ÇELİK</td><td class="ok">Hazır</td><td><span class="ds-tier ds-tier--gumus"><span>GÜMÜŞ</span></span></td></tr>
+        <tr><td>YILDIZ</td><td class="gold">Maçta</td><td><span class="ds-tier ds-tier--bronz"><span>BRONZ</span></span></td></tr>
+      </tbody>
+    </table>
+  </section>
+  <div style="position: absolute; left: 744px; top: 884px; display: flex; gap: 16px">
+    <span class="chip">Tekrarlar</span><span class="chip">Karakter Stüdyosu <span class="ds-tag">YAKINDA</span></span><span class="chip">Emeği Geçenler</span>
+  </div>
+  <div class="hints"><span><span class="key"><i class="ico ico-up"></i><i class="ico ico-down"></i></span>Seç</span><span><span class="key">A</span>Onayla</span><span><span class="key">B</span>Geri</span><span><span class="key">Y</span>Profil</span><span class="sp"></span><span class="sec">Sürüm 0.1 (asama-0)</span></div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1920,"height":1080}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {};
+  }
+}
+</script>
+</body>
+</html>

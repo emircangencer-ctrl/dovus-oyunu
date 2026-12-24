@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<title>Stüdyo · Hareket düzenleyici</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="/_blob/1175b57831adf53de9e9795d8a929a8c">
+</head>
+<body>
+<x-dc>
+<helmet><style>
+body{margin:0}
+.cap{display:block;font:400 26.667px/1 var(--font-pixel);color:var(--text-muted);letter-spacing:.04em;margin:0;padding:14px 24px 8px}
+.mv{display:flex;align-items:center;width:100%;height:44px;padding:0 24px;box-sizing:border-box;background:none;border:0;color:var(--text-primary);font:400 32px/1 var(--font-pixel);text-align:left}
+.mv.is-on{background:var(--navy-600);box-shadow:inset 6px 0 0 var(--ember-500)}
+.dot{display:inline-block;width:14px;height:14px;border-radius:50%;margin-right:16px;flex:none}
+.d-ok{background:var(--go-500)}
+.d-ph{box-shadow:inset 0 0 0 3px var(--gold-400)}
+.d-no{box-shadow:inset 0 0 0 3px var(--ink-500)}
+.fd{display:flex;justify-content:space-between;align-items:center;height:46px;padding:0 24px;font:400 32px/1 var(--font-pixel);color:var(--text-secondary)}
+.fd b{font-weight:400;color:var(--text-primary)}
+.stp{display:inline-flex;align-items:center;gap:6px}
+.stp button{width:34px;height:40px;border:0;background:var(--navy-700);color:var(--text-secondary);font:400 32px/1 var(--font-pixel)}
+.stp b{display:inline-block;min-width:64px;text-align:center;background:var(--navy-900);box-shadow:inset 0 0 0 2px var(--navy-600);padding:4px 0;font-weight:400;color:var(--text-primary)}
+.chk{background:repeating-conic-gradient(var(--navy-800) 0 25%, var(--navy-700) 0 50%) 0 0 / 40px 40px}
+.tl{display:flex;flex-direction:column;align-items:center;justify-content:space-between;width:62px;height:104px;padding:4px 0;box-sizing:border-box;background:var(--navy-800);box-shadow:inset 0 0 0 2px var(--navy-600);font:400 26.667px/1 var(--font-pixel);color:var(--text-muted)}
+.tl img{height:62px}
+.tl.is-on{box-shadow:inset 0 0 0 4px var(--ember-500);color:var(--text-primary)}
+.mini{display:inline-flex;align-items:center;gap:8px;height:44px;padding:0 16px;border:0;background:var(--navy-800);box-shadow:inset 0 0 0 2px var(--navy-600);color:var(--text-secondary);font:400 28px/1 var(--font-pixel)}
+.mini.is-on{background:var(--navy-600);color:var(--text-primary);box-shadow:inset 0 0 0 2px var(--ember-500)}
+.mini svg{width:22px;height:22px}
+.sw{display:inline-block;width:18px;height:18px;flex:none}
+.card{position:absolute;box-sizing:border-box}
+.k{display:inline-flex;align-items:center;justify-content:center;min-width:44px;height:44px;padding:0 10px;box-sizing:border-box;background:var(--navy-700);box-shadow:inset 0 -4px 0 var(--navy-900),inset 0 0 0 2px var(--navy-600);font:400 28px/1 var(--font-pixel);color:var(--text-primary)}
+.seq{display:flex;align-items:center;gap:10px;flex-wrap:wrap;font:400 30px/1 var(--font-pixel);color:var(--text-secondary)}
+.seq svg{width:34px;height:34px}
+.okt{color:var(--go-500)}
+.bad{color:var(--stop-300)}
+.warn{color:var(--gold-300)}
+.bar{height:12px;background:var(--navy-900);box-shadow:inset 0 0 0 2px var(--navy-600);position:relative}
+.bar i{position:absolute;left:2px;top:2px;bottom:2px;background:var(--go-500)}
+</style></helmet>
+<div class="scr">
+  <img class="scr-bg" src="/_blob/577fbaa8cd849b446681e0579d36c056" alt=""><div class="scr-dim"></div>
+  <div class="scr-title"><h1 class="ui-title">PEHLİVAN</h1></div>
+  <div class="tabs" style="position: absolute; left: 64px; top: 176px"><span class="tab is-on"><span>HAREKETLER</span></span><span class="tab"><span>KOMUTLAR VE KOMBOLAR</span></span><span class="tab"><span>VİDEODAN EKLE</span></span><span class="tab"><span>SÜRÜMLER</span></span></div>
+  <div style="position: absolute; right: 64px; top: 60px; display: flex; gap: 24px; align-items: center"><span class="chip">YALNIZ SANA AÇIK</span><button class="ds-button ds-button--secondary" style="min-width: 0"><span>DENE</span></button><button class="ds-button" style="min-width: 0"><span>YAYINLA</span></button></div>
+  <section class="ds-panel" style="position: absolute; left: 64px; top: 272px; width: 400px; height: 720px; min-width: 0; padding: 8px 0; box-sizing: border-box" aria-label="Hareketler">
+    <div class="fd" style="height: 44px"><span>36 hareket</span><b class="okt">11 hazır</b></div>
+    <h2 class="cap">DURUŞ VE HAREKET</h2>
+    <button class="mv"><span class="dot d-ok"></span>Bekle</button>
+    <button class="mv"><span class="dot d-ok"></span>Yürü ileri</button>
+    <button class="mv"><span class="dot d-ok"></span>Yürü geri</button>
+    <button class="mv"><span class="dot d-ok"></span>Koş</button>
+    <button class="mv"><span class="dot d-ph"></span>Çömel</button>
+    <button class="mv"><span class="dot d-no"></span>Zıpla</button>
+    <h2 class="cap">AYAKTA</h2>
+    <button class="mv"><span class="dot d-ok"></span>Hafif Yumruk</button>
+    <button class="mv"><span class="dot d-ph"></span>Hafif Tekme</button>
+    <button class="mv is-on"><span class="dot d-ok"></span>Ağır Yumruk</button>
+    <button class="mv"><span class="dot d-ok"></span>Ağır Tekme</button>
+    <h2 class="cap">ÖZEL</h2>
+    <button class="mv"><span class="dot d-ok"></span>Ateş Topu</button>
+    <button class="mv"><span class="dot d-ph"></span>Ejder Yumruğu</button>
+    <p class="cap" style="padding-top: 10px">… ve 21 hareket daha</p>
+  </section>
+  <section class="chk" style="position: absolute; left: 496px; top: 272px; width: 900px; height: 500px; overflow: hidden" aria-label="Kare görünümü">
+    <img src="/_blob/397640ad632ad61aab770f80781b0741" alt="Ağır yumruk, vuruş karesi" style="position: absolute; left: 291px; top: 57px; width: 364px; height: 418px">
+    <div class="box-hurt" style="left: 369px; top: 38px; width: 162px; height: 432px"></div>
+    <div class="box-hit" style="left: 472px; top: 81px; width: 178px; height: 81px"></div>
+    <div style="position: absolute; left: 0; right: 0; top: 470px; height: 3px; background: var(--ink-500)"></div>
+    <div style="position: absolute; left: 436px; top: 469px; width: 28px; height: 4px; background: var(--cyan-400)"></div>
+    <div style="position: absolute; left: 449px; top: 456px; width: 4px; height: 28px; background: var(--cyan-400)"></div>
+    <span class="ds-plate" style="position: absolute; left: 16px; top: 16px; font: 400 32px/1 var(--font-pixel)">KARE 5 / 13 · <span style="color: var(--stop-300)">VURUŞ</span></span>
+    <span class="ds-plate" style="position: absolute; right: 16px; top: 16px; font: 400 32px/1 var(--font-pixel)">%90</span>
+  </section>
+  <div style="position: absolute; left: 496px; top: 788px; width: 900px; display: flex; gap: 10px; align-items: center">
+    <button class="mini" aria-label="Önceki kare"><i class="ico ico-left"></i></button>
+    <button class="mini is-on" aria-label="Oynat"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4l13 8-13 8z" fill="currentColor"/></svg></button>
+    <button class="mini" aria-label="Sonraki kare"><i class="ico ico-right"></i></button>
+    <button class="mini is-on" aria-label="Döngü"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a7 7 0 0 1 12-5l3 3M20 12a7 7 0 0 1-12 5l-3-3M19 4v6h-6M5 20v-6h6" fill="none" stroke="currentColor" stroke-width="2.5"/></svg></button>
+    <button class="mini">1×</button><button class="mini is-on">¼</button>
+    <span style="flex: 1"></span>
+    <button class="mini is-on"><span class="sw" style="background: var(--go-500)"></span>VURULMA</button>
+    <button class="mini"><span class="sw" style="background: var(--stop-500)"></span>VURUŞ</button>
+    <button class="mini"><span class="sw" style="background: var(--cyan-400)"></span>AYAK</button>
+  </div>
+  <section style="position: absolute; left: 496px; top: 852px; width: 900px" aria-label="Zaman çizelgesi">
+    <h2 class="cap" style="padding: 0 0 8px">ZAMAN ÇİZELGESİ · oyunda 29 kare = 7 başlangıç + 4 vuruş + 18 toparlanma</h2>
+    <div style="display: flex; height: 10px; margin-bottom: 6px"><span style="flex: 7; background: var(--volt-500)"></span><span style="flex: 4; background: var(--stop-500)"></span><span style="flex: 18; background: var(--ink-500)"></span></div>
+    <div style="display: flex; gap: 6px"><div class="tl"><img src="/_blob/6423475482ca67c3edffc0379e521e07" alt=""><span style="color: var(--volt-400)">1</span></div><div class="tl"><img src="/_blob/589385da7b035740dfeb25a31832d3b1" alt=""><span style="color: var(--volt-400)">2</span></div><div class="tl"><img src="/_blob/5208e08b71927b353d06d66264be1e10" alt=""><span style="color: var(--volt-400)">1</span></div><div class="tl"><img src="/_blob/2d01cc9cbe8a693d92ee9f075b681f56" alt=""><span style="color: var(--volt-400)">3</span></div><div class="tl is-on"><img src="/_blob/bf7908d2fd26635ea0248785c691b903" alt=""><span style="color: var(--stop-300)">4</span></div><div class="tl"><img src="/_blob/e4416ca6f1ed23eaa95ee25a8f95d500" alt=""><span style="color: var(--text-muted)">2</span></div><div class="tl"><img src="/_blob/2c3df350909bec53e3645cc6218909a3" alt=""><span style="color: var(--text-muted)">1</span></div><div class="tl"><img src="/_blob/b0b705e7ae1dd6a180782784b2add619" alt=""><span style="color: var(--text-muted)">2</span></div><div class="tl"><img src="/_blob/0884710f5be630f4743820ea652590ca" alt=""><span style="color: var(--text-muted)">4</span></div><div class="tl"><img src="/_blob/090284784be81890ade5e3e8a466f669" alt=""><span style="color: var(--text-muted)">2</span></div><div class="tl"><img src="/_blob/76ba7edae78c2846a3e84d935caf5944" alt=""><span style="color: var(--text-muted)">2</span></div><div class="tl"><img src="/_blob/ca8c4089800f84eea854a66195d1b010" alt=""><span style="color: var(--text-muted)">2</span></div><div class="tl"><img src="/_blob/4a484be2ee90dbf8ee2e7602f40a1525" alt=""><span style="color: var(--text-muted)">2</span></div></div>
+  </section>
+  <section class="ds-panel" style="position: absolute; left: 1428px; top: 272px; width: 428px; height: 720px; min-width: 0; padding: 8px 0; box-sizing: border-box" aria-label="Kare verisi">
+    <h2 class="ds-panel__title" style="padding: 8px 24px 0; font-size: 37.333px">Ağır Yumruk</h2>
+    <p class="cap" style="padding-top: 6px">AYAKTA · <span class="k" style="height: 34px; min-width: 34px; font-size: 24px">I</span> tuşu</p>
+    <div class="fd"><span>Başlangıç</span><span class="stp"><button aria-label="Başlangıç azalt">‹</button><b>7</b><button aria-label="Başlangıç artır">›</button></span></div>
+    <div class="fd"><span>Vuruş</span><span class="stp"><button aria-label="Vuruş azalt">‹</button><b>4</b><button aria-label="Vuruş artır">›</button></span></div>
+    <div class="fd"><span>Toparlanma</span><span class="stp"><button aria-label="Toparlanma azalt">‹</button><b>18</b><button aria-label="Toparlanma artır">›</button></span></div>
+    <div class="fd"><span>Hasar</span><span class="stp"><button aria-label="Hasar azalt">‹</button><b>85</b><button aria-label="Hasar artır">›</button></span></div>
+    <div class="fd"><span>Sersemletme</span><span class="stp"><button aria-label="Sersemletme azalt">‹</button><b>20</b><button aria-label="Sersemletme artır">›</button></span></div>
+    <div class="fd"><span>Blokta sersem</span><span class="stp"><button aria-label="Blokta sersem azalt">‹</button><b>15</b><button aria-label="Blokta sersem artır">›</button></span></div>
+    <div class="fd"><span>Donma</span><span class="stp"><button aria-label="Donma azalt">‹</button><b>12</b><button aria-label="Donma artır">›</button></span></div>
+    <div class="fd"><span>İtme</span><span class="stp"><button aria-label="İtme azalt">‹</button><b>27</b><button aria-label="İtme artır">›</button></span></div>
+    <div class="fd"><span>Blok</span><b>ORTA</b></div>
+    <div class="fd"><span>İptal</span><b>ÖZEL HAREKETE</b></div>
+    <h3 class="cap" style="padding-top: 16px">AVANTAJ (HESAPLANIR)</h3>
+    <div class="fd"><span>Vuruşta</span><b class="okt">+2</b></div>
+    <div class="fd"><span>Blokta</span><b class="bad">−3</b></div>
+  </section>
+  <div style="position: absolute; left: 64px; top: 1012px; display: flex; gap: 16px; align-items: center; font: 400 28px/1 var(--font-pixel); color: var(--text-secondary)">
+    <span class="chip" style="display: inline-flex; gap: 8px; align-items: center"><svg viewBox="0 0 24 24" width="30" height="30" aria-hidden="true"><path d="M4 12l5 5L20 6" fill="none" stroke="var(--go-500)" stroke-width="3.5"/></svg><span>3 / 3 kombo gerçek</span></span>
+    <span class="chip" style="display: inline-flex; gap: 8px; align-items: center"><svg viewBox="0 0 24 24" width="30" height="30" aria-hidden="true"><path d="M12 3l10 18H2z" fill="none" stroke="var(--gold-300)" stroke-width="2.5"/><path d="M12 10v5M12 17v2" stroke="var(--gold-300)" stroke-width="2.5"/></svg><span>Doku 164 / 128 MB</span></span>
+    <span style="color: var(--text-muted)">Kaydedildi · 10:52</span>
+  </div>
+  <div class="hints" style="left: auto; right: 64px; bottom: 28px"><span><span class="key">Boşluk</span>Oynat</span><span><span class="key"><i class="ico ico-left"></i><i class="ico ico-right"></i></span>Kare</span><span><span class="key">Ctrl+Z</span>Geri al</span></div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1920,"height":1080}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {};
+  }
+}
+</script>
+</body>
+</html>

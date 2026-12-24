@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<title>Davetle ilk giriş</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="/_blob/1175b57831adf53de9e9795d8a929a8c">
+</head>
+<body>
+<x-dc>
+<helmet><style>body{margin:0}</style></helmet>
+<div class="scr">
+  <img class="scr-bg" src="/_blob/577fbaa8cd849b446681e0579d36c056" alt=""><div class="scr-dim"></div>
+  <div class="scr-title"><h1 class="ui-title">HOŞ GELDİN</h1></div>
+  <p class="scr-sub" style="position: absolute; left: 104px; top: 140px">Seni <b style="color: var(--text-primary)">KAPTAN</b> davet etti. Şifre yok: bu bilgisayar seni bundan sonra kendiliğinden tanır.</p>
+
+  <section class="ds-panel" style="position: absolute; left: 64px; top: 240px; width: 520px; min-width: 0" aria-label="Bu bilgisayardaki profiller">
+    <h2 class="ds-panel__title">Kim oynuyor?</h2>
+    <div style="display: flex; flex-direction: column; gap: 12px">
+      <button class="row" style="background: var(--navy-700)"><span style="display: flex; align-items: center; gap: 16px"><span class="dot" style="background: var(--ember-500)"></span>KAPTAN</span><span class="ds-tier ds-tier--altin"><span>ALTIN</span></span></button>
+      <button class="row" style="background: var(--navy-700)"><span style="display: flex; align-items: center; gap: 16px"><span class="dot" style="background: var(--volt-500)"></span>ŞİMŞEK</span><span class="ds-tier ds-tier--elmas"><span>ELMAS</span></span></button>
+      <button class="row" aria-current="true" style="background: var(--navy-700); color: var(--text-primary); box-shadow: inset 6px 0 0 var(--ember-500)"><span>+ YENİ OYUNCU</span><span class="val"><span class="arr">›</span></span></button>
+    </div>
+    <p class="note" style="margin-top: 24px">Aile bilgisayarında birden çok profil olabilir. Profiller PIN ile kilitlenebilir.</p>
+  </section>
+
+  <section class="ds-panel" style="position: absolute; left: 648px; top: 240px; width: 540px; min-width: 0" aria-label="Yeni oyuncu">
+    <h2 class="ds-panel__title">1 · Adın</h2>
+    <div class="field">
+      <label for="ad">Oyuncu adın (en fazla 12 harf)</label>
+      <input id="ad" class="is-focused" value="YILDIZ">
+    </div>
+    <h3 class="ui-caption sec" style="margin: 32px 0 16px">RENGİN</h3>
+    <div style="display: flex; gap: 12px">
+      <button class="swatch" style="background: var(--ember-500); box-shadow: inset 0 0 0 3px var(--ink-950), 0 0 0 4px var(--text-primary)" aria-label="Köz, seçili"></button>
+      <button class="swatch" style="background: var(--volt-500)" aria-label="Volt"></button>
+      <button class="swatch" style="background: var(--success-500)" aria-label="Yeşil"></button>
+      <button class="swatch" style="background: var(--tier-bronz)" aria-label="Bronz"></button>
+      <button class="swatch" style="background: var(--tier-elmas)" aria-label="Buz"></button>
+      <button class="swatch" style="background: var(--text-primary)" aria-label="Beyaz"></button>
+    </div>
+    <p class="note" style="margin-top: 32px">Ad lobide, sıralamada ve HUD'da görünür. Sonradan Profil'den değiştirebilirsin.</p>
+  </section>
+
+  <section class="ds-panel ds-panel--raised" style="position: absolute; left: 1252px; top: 240px; width: 604px; min-width: 0" aria-label="Kurtarma kodu">
+    <h2 class="ds-panel__title">2 · Kurtarma kodu</h2>
+    <p class="ds-panel__body">Başka bir bilgisayardan girmek için bu kod gerekir. Bir kâğıda yaz.</p>
+    <div class="pixel-l" style="margin: 28px 0; padding: 20px; text-align: center; background: var(--ink-950); letter-spacing: 0">7KQ4-MZ8P-2HXA</div>
+    <div class="row" style="padding: 12px 0; border-top: 2px solid var(--navy-600)"><span>PIN ekle (isteğe bağlı)</span><span class="toggle"><i></i></span></div>
+  </section>
+
+  <div style="position: absolute; right: 64px; bottom: 130px; display: flex; gap: 24px">
+    <button class="ds-button ds-button--secondary"><span>GERİ</span></button>
+    <button class="ds-button"><span>YAZDIM, BAŞLA</span></button>
+  </div>
+  <div class="hints"><span><span class="key"><i class="ico ico-up"></i><i class="ico ico-down"></i></span>Gez</span><span><span class="key">A</span>Seç</span><span><span class="key">Y</span>Ekran klavyesi</span><span><span class="key">B</span>Geri</span><span class="sp"></span><span class="sec">Davet bağlantısı 7 gün geçerli</span></div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1920,"height":1080}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {};
+  }
+}
+</script>
+</body>
+</html>

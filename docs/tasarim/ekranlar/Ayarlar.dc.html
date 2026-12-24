@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<title>Ayarlar</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="/_blob/1175b57831adf53de9e9795d8a929a8c">
+</head>
+<body>
+<x-dc>
+<helmet><style>body{margin:0}</style></helmet>
+<div class="scr">
+  <img class="scr-bg" src="/_blob/577fbaa8cd849b446681e0579d36c056" alt=""><div class="scr-dim"></div>
+  <div class="scr-title"><h1 class="ui-title">AYARLAR</h1></div>
+  <div class="tabs" style="position: absolute; left: 64px; top: 176px"><span class="tab is-on"><span>KONTROLLER</span></span><span class="tab"><span>GÖRÜNTÜ</span></span><span class="tab"><span>SES</span></span><span class="tab"><span>AĞ</span></span><span class="tab"><span>ERİŞİLEBİLİRLİK</span></span></div>
+
+  <section class="ds-panel" style="position: absolute; left: 64px; top: 272px; width: 1040px; min-width: 0; padding: 12px 0" aria-label="Kontrol ayarları">
+    <button class="row"><span>Cihaz</span><span class="val"><span class="arr">‹</span>OYUN KOLU 1 · XBOX<span class="arr">›</span></span></button>
+    <button class="row"><span>Kontrol tipi</span><span class="val"><span class="arr">‹</span>KLASİK<span class="arr">›</span></span></button>
+    <button class="row"><span>Hafif Yumruk</span><span class="val"><span class="key">X</span></span></button>
+    <button class="row"><span>Hafif Tekme</span><span class="val"><span class="key">A</span></span></button>
+    <button class="row is-focused"><span>Ağır Yumruk</span><span class="val"><span class="key" style="background: var(--navy-600)">Y</span><span class="ui-caption" style="color: var(--focus-ring)">A ile değiştir</span></span></button>
+    <button class="row"><span>Ağır Tekme</span><span class="val"><span class="key">B</span></span></button>
+    <button class="row"><span>Atılma kısayolu</span><span class="val"><span class="key">RB</span></span></button>
+    <button class="row"><span>Duraklat</span><span class="val"><span class="key">Menü</span></span></button>
+    <button class="row"><span>Varsayılan tuşlara dön</span><span class="val"><span class="arr">›</span></span></button>
+  </section>
+
+  <section class="ds-panel ds-panel--raised" style="position: absolute; left: 1168px; top: 272px; width: 688px; min-width: 0" aria-label="Oyun kolu testi">
+    <h2 class="ds-panel__title">Oyun kolu testi</h2>
+    <p class="ds-panel__body">Bir tuşa bas: yanan tuş ve görevi burada görünür.</p>
+    <div class="pad" style="height: 260px" role="img" aria-label="Oyun kolu: Y tuşu basılı"><div class="pad__grip" style="left: 24px"></div><div class="pad__grip" style="right: 24px"></div><div class="pad__body"></div><div class="pad__dpad" style="left: 108px; top: 112px; width: 24px; height: 72px"></div><div class="pad__dpad" style="left: 84px; top: 136px; width: 72px; height: 24px"></div><div class="pad__btn is-on" style="left: 446px; top: 76px"><span>Y</span></div><div class="pad__btn" style="left: 406px; top: 116px"><span>X</span></div><div class="pad__btn" style="left: 486px; top: 116px"><span>B</span></div><div class="pad__btn" style="left: 446px; top: 156px"><span>A</span></div></div>
+    <div class="row" style="padding: 16px 0 0; border-top: 2px solid var(--navy-600); margin-top: 16px"><span>Basılı tuş</span><span class="val ember">Y · AĞIR YUMRUK</span></div>
+  </section>
+
+  <div class="hints"><span><span class="key">LB/RB</span>Sekme</span><span><span class="key"><i class="ico ico-up"></i><i class="ico ico-down"></i></span>Ayar</span><span><span class="key">A</span>Değiştir</span><span><span class="key">X</span>Varsayılan</span><span><span class="key">B</span>Kaydet ve çık</span></div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1920,"height":1080}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {};
+  }
+}
+</script>
+</body>
+</html>

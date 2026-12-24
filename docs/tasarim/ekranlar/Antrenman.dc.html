@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<title>Antrenman HUD</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="/_blob/1175b57831adf53de9e9795d8a929a8c">
+</head>
+<body>
+<x-dc>
+<helmet><style>body{margin:0}</style></helmet>
+<div class="scr">
+  <img src="/_blob/f45093553f9baef29bdbbb8050e6faea" alt="" style="position: absolute; inset: 0; width: 1920px; height: 1080px; object-fit: cover; image-rendering: pixelated">
+  <img src="/_blob/d4afc23c87d2088253ddc994c269fccb" alt="" style="position: absolute; left: 704px; top: 642px; width: 152px; height: 328px; image-rendering: pixelated">
+  <img src="/_blob/8b933a544ffe01a8a4272825376e513b" alt="" style="position: absolute; left: 1064px; top: 642px; width: 152px; height: 328px; image-rendering: pixelated">
+
+  <!-- Üst bant: Oyuncu 1 -->
+  <div class="ds-portrait" style="position: absolute; left: 48px; top: 48px"><div class="ds-portrait__frame" style="width: 120px; height: 120px"><img src="/_blob/37a7072f329e49c7b3a116a57ea41e34" alt="" style="width: 120px; height: 120px"></div></div>
+  <div class="ds-health ds-health--p1 ds-hud" style="position: absolute; left: 184px; top: 56px; width: 648px">
+    <div class="ds-health__bar"><span class="ds-health__fill" style="right: 0"></span></div>
+    <div style="display: flex; justify-content: space-between; align-items: center">
+      <span class="ds-plate pixel-m" style="color: var(--ember-400)">KAPTAN</span>
+      
+    </div>
+  </div>
+
+  <!-- Süre -->
+  <div style="position: absolute; left: 890px; top: 44px; display: flex; flex-direction: column; align-items: center; gap: 10px">
+    <div class="ds-timer" style="min-width: 140px"><span>—</span><span class="ds-timer__label">ANTRENMAN</span></div>
+    
+  </div>
+
+  <!-- Üst bant: Oyuncu 2 -->
+  <div class="ds-health ds-health--p2 ds-hud" style="position: absolute; right: 184px; top: 56px; width: 648px">
+    <div class="ds-health__bar"><span class="ds-health__trail" style="width: 100%"></span><span class="ds-health__fill" style="width: 88%"></span></div>
+    <div style="display: flex; justify-content: space-between; align-items: center; flex-direction: row-reverse">
+      <span class="ds-plate pixel-m" style="color: var(--volt-400)">KUKLA</span>
+      
+    </div>
+  </div>
+  <div class="ds-portrait ds-portrait--p2" style="position: absolute; right: 48px; top: 48px"><div class="ds-portrait__frame" style="width: 120px; height: 120px; transform: scaleX(-1)"><img src="/_blob/37a7072f329e49c7b3a116a57ea41e34" alt="" style="width: 120px; height: 120px"></div></div>
+
+  <!-- Kombo -->
+  
+
+  <!-- Güç göstergeleri -->
+  <div class="ds-power" style="position: absolute; left: 56px; bottom: 56px"><span class="ds-power__level">2</span><div class="ds-power__stocks"><span class="ds-power__stock is-full"><i></i></span><span class="ds-power__stock is-full"><i></i></span><span class="ds-power__stock"><i style="width: 30%"></i></span></div></div>
+  <div class="ds-power" style="position: absolute; right: 56px; bottom: 56px; flex-direction: row-reverse"><span class="ds-power__level">0</span><div class="ds-power__stocks" style="flex-direction: row-reverse"><span class="ds-power__stock" style=""><i style="width: 70%; left: auto; right: 3px"></i></span><span class="ds-power__stock" style=""><i style="width: 0"></i></span><span class="ds-power__stock" style=""><i style="width: 0"></i></span></div></div>
+
+  
+
+  <!-- Vuruş kutuları (Oyuncu 1, ağır yumruk aktif karesi) -->
+  <div class="box-hurt" style="left: 761px; top: 646px; width: 43px; height: 43px"></div>
+  <div class="box-hurt" style="left: 749px; top: 691px; width: 63px; height: 113px"></div>
+  <div class="box-hurt" style="left: 716px; top: 801px; width: 121px; height: 167px"></div>
+  <div class="box-hit" style="left: 827px; top: 704px; width: 25px; height: 27px"></div>
+  <div class="box-push" style="left: 758px; top: 688px; width: 50px; height: 280px"></div>
+  <div class="box-hurt" style="left: 1116px; top: 646px; width: 43px; height: 43px"></div>
+  <div class="box-hurt" style="left: 1108px; top: 691px; width: 63px; height: 113px"></div>
+  <div class="box-hurt" style="left: 1083px; top: 801px; width: 121px; height: 167px"></div>
+  <div class="box-push" style="left: 1113px; top: 688px; width: 50px; height: 280px"></div>
+  
+  <!-- Kare verisi -->
+  <section class="ds-panel" style="position: absolute; left: 56px; top: 220px; min-width: 0; width: 520px; padding: 20px 24px; background: var(--navy-950)">
+    <h2 class="ui-caption" style="color: var(--text-secondary); margin-bottom: 12px">SON HAREKET · AĞIR YUMRUK</h2>
+    <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 24px; font: 400 37.333px/1.1 var(--font-pixel)">
+      <span class="sec">Başlangıç</span><span class="num">7</span>
+      <span class="sec">Aktif</span><span class="num">4</span>
+      <span class="sec">Toparlanma</span><span class="num">15</span>
+      <span class="sec">Blokta</span><span class="num bad">-3</span>
+      <span class="sec">Vuruşta</span><span class="num ok">+2</span>
+      <span class="sec">Hasar</span><span class="num">80</span>
+    </div>
+  </section>
+
+  <!-- Tuş geçmişi -->
+  <section style="position: absolute; left: 56px; top: 660px; width: 300px; display: flex; flex-direction: column; gap: 6px; font: 400 37.333px/1 var(--font-pixel)" aria-label="Tuş geçmişi">
+    <h2 class="ui-caption ds-plate" style="color: var(--text-secondary)">TUŞ GEÇMİŞİ</h2>
+    <div class="ds-plate" style="display: flex; justify-content: space-between"><span><i class="ico ico-right"></i> + AY</span><span class="num muted">2</span></div>
+    <div class="ds-plate" style="display: flex; justify-content: space-between"><span><i class="ico ico-downright"></i></span><span class="num muted">3</span></div>
+    <div class="ds-plate" style="display: flex; justify-content: space-between"><span><i class="ico ico-down"></i></span><span class="num muted">4</span></div>
+    <div class="ds-plate" style="display: flex; justify-content: space-between"><span>HT</span><span class="num muted">11</span></div>
+  </section>
+
+  <!-- Kukla ayarları -->
+  <section class="ds-panel" style="position: absolute; right: 56px; top: 220px; min-width: 0; width: 600px; padding: 16px 0; background: var(--navy-950)" aria-label="Kukla ayarları">
+    <h2 class="ui-caption" style="color: var(--text-secondary); padding: 0 24px 8px">KUKLA</h2>
+    <button class="row is-focused"><span>Duruş</span><span class="val"><span class="arr">‹</span>AYAKTA<span class="arr">›</span></span></button>
+    <button class="row"><span>Blok</span><span class="val"><span class="arr">‹</span>İLK VURUŞTAN SONRA<span class="arr">›</span></span></button>
+    <button class="row"><span>Can</span><span class="val"><span class="arr">‹</span>HEP DOLU<span class="arr">›</span></span></button>
+    <button class="row"><span>Kayıt / oynat</span><span class="val">KAYIT 1</span></button>
+  </section>
+  <div style="position: absolute; left: 1500px; top: 720px; display: flex; flex-direction: column; gap: 8px; font: 400 37.333px/1 var(--font-pixel)">
+    <span class="ds-plate" style="display: flex; gap: 10px; align-items: center"><span style="width: 24px; height: 16px; border: 3px solid var(--danger-500)"></span>Vuruş</span>
+    <span class="ds-plate" style="display: flex; gap: 10px; align-items: center"><span style="width: 24px; height: 16px; border: 3px solid var(--volt-400)"></span>Hasar alan</span>
+    <span class="ds-plate" style="display: flex; gap: 10px; align-items: center"><span style="width: 24px; height: 16px; border: 3px dashed var(--text-secondary)"></span>İtme</span>
+  </div>
+
+  <div class="hints" style="bottom: 52px; left: 560px; right: 560px; justify-content: center"><span class="ds-plate"><span class="key">Seç</span>Kukla menüsü</span><span class="ds-plate"><span class="key">R3</span>Sıfırla</span><span class="ds-plate"><span class="key">L3</span>Kayıt</span></div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1920,"height":1080}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {};
+  }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,246 @@
+{
+ "v": 3,
+ "createdOnFiles": {
+  "v": 1,
+  "at": "2026-11-24T20:19:25Z"
+ },
+ "title": "SysKO — Ekran Tasarımları",
+ "launch": {
+  "view": "canvas"
+ },
+ "pages": [],
+ "boards": {
+  "Main.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 1920,
+   "h": 1080,
+   "title": "01 · Açılış"
+  },
+  "Baslik.dc.html": {
+   "x": 2000,
+   "y": 0,
+   "w": 1920,
+   "h": 1080,
+   "title": "02 · Başlık"
+  },
+  "AnaMenu.dc.html": {
+   "x": 4000,
+   "y": 0,
+   "w": 1920,
+   "h": 1080,
+   "title": "03 · Ana menü"
+  },
+  "KarakterSecimi.dc.html": {
+   "x": 6000,
+   "y": 0,
+   "w": 1920,
+   "h": 1080,
+   "title": "04 · Karakter seçimi"
+  },
+  "SahneSecimi.dc.html": {
+   "x": 8000,
+   "y": 0,
+   "w": 1920,
+   "h": 1080,
+   "title": "05 · Sahne seçimi"
+  },
+  "VS.dc.html": {
+   "x": 10000,
+   "y": 0,
+   "w": 1920,
+   "h": 1080,
+   "title": "06 · VS"
+  },
+  "Dovus.dc.html": {
+   "x": 0,
+   "y": 1500,
+   "w": 1920,
+   "h": 1080,
+   "title": "07 · Dövüş HUD"
+  },
+  "Antrenman.dc.html": {
+   "x": 2000,
+   "y": 1500,
+   "w": 1920,
+   "h": 1080,
+   "title": "08 · Antrenman HUD"
+  },
+  "Duraklatma.dc.html": {
+   "x": 4000,
+   "y": 1500,
+   "w": 1920,
+   "h": 1080,
+   "title": "09 · Duraklatma"
+  },
+  "RauntSonu.dc.html": {
+   "x": 6000,
+   "y": 1500,
+   "w": 1920,
+   "h": 1080,
+   "title": "10 · Raunt sonu"
+  },
+  "Sonuc.dc.html": {
+   "x": 8000,
+   "y": 1500,
+   "w": 1920,
+   "h": 1080,
+   "title": "11 · Maç sonucu"
+  },
+  "IlkGiris.dc.html": {
+   "x": 0,
+   "y": 3000,
+   "w": 1920,
+   "h": 1080,
+   "title": "12 · Davetle ilk giriş"
+  },
+  "Lobi.dc.html": {
+   "x": 2000,
+   "y": 3000,
+   "w": 1920,
+   "h": 1080,
+   "title": "13 · Online lobi"
+  },
+  "Turnuva.dc.html": {
+   "x": 4000,
+   "y": 3000,
+   "w": 1920,
+   "h": 1080,
+   "title": "14 · Turnuva ağacı"
+  },
+  "Profil.dc.html": {
+   "x": 6000,
+   "y": 3000,
+   "w": 1920,
+   "h": 1080,
+   "title": "15 · Profil ve sıralama"
+  },
+  "Ayarlar.dc.html": {
+   "x": 0,
+   "y": 4500,
+   "w": 1920,
+   "h": 1080,
+   "title": "16 · Ayarlar"
+  },
+  "Studyo.dc.html": {
+   "x": 2000,
+   "y": 4500,
+   "w": 1920,
+   "h": 1080,
+   "title": "17 · Karakter Stüdyosu (kaba)"
+  },
+  "StudyoKarakterler.dc.html": {
+   "x": 0,
+   "y": 6000,
+   "w": 1920,
+   "h": 1080,
+   "title": "18 · Stüdyo · Karakterler"
+  },
+  "StudyoDuzenleyici.dc.html": {
+   "x": 2000,
+   "y": 6000,
+   "w": 1920,
+   "h": 1080,
+   "title": "19 · Stüdyo · Hareket düzenleyici"
+  },
+  "StudyoKomutlar.dc.html": {
+   "x": 4000,
+   "y": 6000,
+   "w": 1920,
+   "h": 1080,
+   "title": "20 · Stüdyo · Komutlar ve kombolar"
+  },
+  "StudyoDene.dc.html": {
+   "x": 6000,
+   "y": 6000,
+   "w": 1920,
+   "h": 1080,
+   "title": "21 · Stüdyo · Dene"
+  },
+  "StudyoVideo.dc.html": {
+   "x": 8000,
+   "y": 6000,
+   "w": 1920,
+   "h": 1080,
+   "title": "22 · Stüdyo · Videodan ekle"
+  },
+  "StudyoYayinla.dc.html": {
+   "x": 10000,
+   "y": 6000,
+   "w": 1920,
+   "h": 1080,
+   "title": "23 · Stüdyo · Yayınla"
+  }
+ },
+ "order": [
+  "Main.dc.html",
+  "Baslik.dc.html",
+  "AnaMenu.dc.html",
+  "KarakterSecimi.dc.html",
+  "SahneSecimi.dc.html",
+  "VS.dc.html",
+  "Dovus.dc.html",
+  "Antrenman.dc.html",
+  "Duraklatma.dc.html",
+  "RauntSonu.dc.html",
+  "Sonuc.dc.html",
+  "IlkGiris.dc.html",
+  "Lobi.dc.html",
+  "Turnuva.dc.html",
+  "Profil.dc.html",
+  "Ayarlar.dc.html",
+  "Studyo.dc.html",
+  "StudyoKarakterler.dc.html",
+  "StudyoDuzenleyici.dc.html",
+  "StudyoKomutlar.dc.html",
+  "StudyoDene.dc.html",
+  "StudyoVideo.dc.html",
+  "StudyoYayinla.dc.html"
+ ],
+ "notes": {
+  "t-akis": {
+   "x": 0,
+   "y": -260,
+   "text": "Akış: açılıştan dövüşe",
+   "kind": "title1",
+   "maxW": 11920
+  },
+  "t-dovus": {
+   "x": 0,
+   "y": 1240,
+   "text": "Dövüş",
+   "kind": "title1",
+   "maxW": 9920
+  },
+  "t-online": {
+   "x": 0,
+   "y": 2740,
+   "text": "Online ve rekabet",
+   "kind": "title1",
+   "maxW": 7920
+  },
+  "t-ayar": {
+   "x": 0,
+   "y": 4240,
+   "text": "Ayarlar ve Stüdyo",
+   "kind": "title1",
+   "maxW": 3920
+  },
+  "t-studyo": {
+   "x": 0,
+   "y": 5740,
+   "text": "Karakter Stüdyosu (yalnız Emir)",
+   "kind": "title1",
+   "maxW": 11920
+  }
+ },
+ "designSystems": [
+  {
+   "title": "SysKO",
+   "namespace": "dovus-ui",
+   "artifact": "https://claude.ai/artifact/8DV46x9KQq4fch4AevUMft",
+   "version": "1795551239-45d7",
+   "copiedAt": "2026-11-24T20:19:25Z"
+  }
+ ]
+}

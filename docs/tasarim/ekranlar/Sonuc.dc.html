@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<title>Maç sonucu</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="/_blob/1175b57831adf53de9e9795d8a929a8c">
+</head>
+<body>
+<x-dc>
+<helmet><style>body{margin:0}</style></helmet>
+<div class="scr">
+  <img class="scr-bg" src="/_blob/577fbaa8cd849b446681e0579d36c056" alt=""><div class="scr-dim scr-dim--deep"></div>
+  <img src="/_blob/df5b0bdf7628fa1def42efd8eb927682" alt="" style="position: absolute; left: 206px; top: 440px; width: 290px; height: 639px; image-rendering: pixelated">
+  <div class="ds-plate ds-plate--big" style="position: absolute; left: 48px; top: 48px; display: flex; flex-direction: column; gap: 4px; padding: 12px 32px 16px">
+    <span class="ui-impact" style="color: var(--gold-300); text-shadow: 4px 0 0 var(--ink-950), -4px 0 0 var(--ink-950), 0 4px 0 var(--ink-950), 0 -4px 0 var(--ink-950), 4px 4px 0 var(--ink-950), -4px 4px 0 var(--ink-950), 4px -4px 0 var(--ink-950), -4px -4px 0 var(--ink-950), 0 8px 0 var(--ink-950)">KAZANAN!</span>
+    <span class="pixel-xl" style="color: var(--ember-400); text-shadow: 4px 0 0 var(--ink-950), -4px 0 0 var(--ink-950), 0 4px 0 var(--ink-950), 0 -4px 0 var(--ink-950), 4px 4px 0 var(--ink-950), -4px 4px 0 var(--ink-950), 4px -4px 0 var(--ink-950), -4px -4px 0 var(--ink-950), 0 8px 0 var(--ink-950)">KAPTAN</span>
+    <span class="ui-menu" style="color: var(--text-primary)">KARAKTER 2 · 1P</span>
+  </div>
+
+  <section style="position: absolute; left: 960px; top: 72px; width: 896px; display: flex; flex-direction: column; gap: 28px">
+    <div style="display: flex; align-items: center; justify-content: space-between">
+      <span class="scr-sub">ÇEVRİMİÇİ · SIRALI · TOROS DAĞLARI</span>
+      <span class="chip"><span class="dot dot--ok"></span>RAKİP TEKRAR İSTİYOR</span>
+    </div>
+    <div style="display: flex; align-items: center; gap: 32px">
+      <span class="pixel-m" style="color: var(--ember-400)">KAPTAN</span>
+      <span class="pixel-xl">2 – 0</span>
+      <span class="pixel-m" style="color: var(--volt-400)">ŞİMŞEK</span>
+    </div>
+    <div class="ds-panel" style="min-width: 0; padding: 28px 32px">
+      <h2 class="ds-panel__title">Puan</h2>
+      <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; align-items: center; font: 400 37.333px/1.1 var(--font-pixel)">
+        <span class="ember">KAPTAN</span><span class="num" style="font-size: 37.333px">1543 <i class="ico ico-right"></i> 1561</span><span class="num ok" style="font-size: 37.333px; text-align: right"><i class="ico ico-tri-up"></i> +18</span>
+        <span class="volt">ŞİMŞEK</span><span class="num" style="font-size: 37.333px">1702 <i class="ico ico-right"></i> 1688</span><span class="num bad" style="font-size: 37.333px; text-align: right"><i class="ico ico-tri-down"></i> −14</span>
+      </div>
+      <div style="margin-top: 28px; display: flex; flex-direction: column; gap: 10px">
+        <div style="display: flex; justify-content: space-between"><span class="ds-tier ds-tier--altin"><span>ALTIN</span></span><span class="ui-caption sec">Elmas'a 139 puan</span><span class="ds-tier ds-tier--elmas"><span>ELMAS</span></span></div>
+        <div style="height: 16px; background: var(--navy-700)"><div style="width: 54%; height: 16px; background: var(--tier-altin)"></div></div>
+      </div>
+    </div>
+    <div style="display: flex; gap: 16px; flex-wrap: wrap">
+      <span class="chip">En uzun kombo <b style="color: var(--text-primary)">14</b></span>
+      <span class="chip">Süper hareket <b style="color: var(--text-primary)">2</b></span>
+      <span class="chip">Bloklanan vuruş <b style="color: var(--text-primary)">9</b></span>
+      <span class="chip">Süre <b style="color: var(--text-primary)">1:48</b></span>
+    </div>
+  </section>
+
+  <div style="position: absolute; left: 960px; bottom: 120px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px 32px; width: 896px">
+    <button class="ds-button is-focused" style="min-width: 0"><span>TEKRAR OYNA</span></button>
+    <button class="ds-button ds-button--secondary" style="min-width: 0"><span>KARAKTER DEĞİŞTİR</span></button>
+    <button class="ds-button ds-button--secondary" style="min-width: 0"><span>TEKRARI KAYDET</span></button>
+    <button class="ds-button ds-button--secondary" style="min-width: 0"><span>LOBİYE DÖN</span></button>
+  </div>
+  <div class="hints" style="left: 960px"><span><span class="key"><i class="ico ico-left"></i><i class="ico ico-right"></i></span>Seç</span><span><span class="key">A</span>Onayla</span><span><span class="key">X</span>Tekrarı kaydet</span><span><span class="key">B</span>Lobi</span></div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1920,"height":1080}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {};
+  }
+}
+</script>
+</body>
+</html>
