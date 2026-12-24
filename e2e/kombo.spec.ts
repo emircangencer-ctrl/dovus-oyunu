@@ -33,8 +33,11 @@ test('ANTRENMAN: imza kombo (U → I → J) ve ejder yumruğu kuklaya 4 vuruşlu
   page,
 }) => {
   test.setTimeout(120_000);
-  await page.clock.install();
+  // Saat durdurulur: yalnız runFor ilerletir. install() tek başına gerçek zamanı da akıtır; tuşlar arasındaki kare
+  // sayısı değişir ve özel hareket komutu bazen pencereden kaçar (önceden ~3'te 1 düşüyordu).
+  await page.clock.install({ time: new Date('2026-01-01T00:00:00Z') });
   await page.goto('/?kadro=kukla');
+  await page.clock.pauseAt(new Date('2026-01-01T00:00:01Z'));
   await page.clock.runFor(300);
   await page.keyboard.press('Enter');
   await page.clock.runFor(100);
