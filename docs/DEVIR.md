@@ -1,4 +1,4 @@
-# Devir notu — SysKO (24 Aralık 2026)
+# Devir notu — SysKO (24 Aralık 2026, son güncelleme 28 Aralık 2026)
 
 Bu proje 24 Kasım – 9 Aralık 2026 arasında claude.ai'deki tek bir uzun sohbette yürütüldü ve 24 Aralık'ta Claude
 Code'a devredildi. Bu belge o sohbetin hafızasıdır: kararlar, durum, sıradaki iş. Kurallar `CLAUDE.md`'de.
@@ -43,7 +43,9 @@ Code'a devredildi. Bu belge o sohbetin hafızasıdır: kararlar, durum, sıradak
 - 9 Aralık: Emir karakterler için three.js sordu. Cevap: oyunu three.js ile çizmek hayır (kendi çizicimiz daha hafif
   ve özel); gerçek 3D karakter hayır (başka oyun olur, Canva üretemez); 3D'yi yalnız üretim aracı olarak (model →
   hareket → her kare yandan render → bugünkü 2D hat) denemeye değer. Öneri: S3'ün ilk adımı olarak Pehlivan'ın tek bir
-  hareketini hem Canva videosuyla hem 3D yoluyla yapıp oyunda yan yana göstermek. **Emir henüz cevap vermedi.**
+  hareketini hem Canva videosuyla hem 3D yoluyla yapıp oyunda yan yana göstermek.
+- 28 Aralık: Emir S3'ü başlattı; 3D karşılaştırması S5'in başına bırakıldı (3D çıktı da yeşil fonlu video olarak aynı
+  ekrandan geçebilir).
 
 ## 3. Teknik kararlar
 
@@ -58,7 +60,11 @@ Code'a devredildi. Bu belge o sohbetin hafızasıdır: kararlar, durum, sıradak
 - Karakter paketi (CharPack v1) = FighterDef + çizim: ölçek 0.5, sayfalar, maskeler (kıspet rengi), kareler,
   canlandırmalar `{loop, active, activeEnd?, steps {f, t, dx, dy}}`, durum → canlandırma eşlemesi, saldırılar, renkler,
   gölge. Eksik hareket yer tutucuyla (bekle'ye düşer) çizilir; çömelme yer tutucuları kutu boyuna göre basılır.
-- Karakter başına doku bütçesi ≤128 MB; Pehlivan sıkıştırmasız ~164 MB → S3'te KTX2/Basis sıkıştırma şart.
+- Karakter başına doku bütçesi ≤128 MB. KTX2/Basis yerine (28 Aralık) dosya WebP kalır, yüklenirken ekran kartında
+  BC7/BC4'e sıkıştırılır (`packages/render/src/bc.ts`): Pehlivan 156 MB → 35 MB, görüntü farkı gözle görülmez (41 dB).
+  Uzantı yoksa ya da gölgelendirici derlenemezse ham yüklenir; F3 göstergesinde `doku sıkışık/ham` yazar.
+- Paket sayfaları: `art.files` (yoksa `sayfa_N.webp`). Videodan gelen her hareketin kendi sayfası var, adı içeriğinin
+  özeti; `pruneArt` kullanılmayanı atar. Taslak sayfaları tarayıcıda ayrı IndexedDB'de (`sysko-studyo-sayfa`).
 - Stüdyo: `/studyo`, ayrı yüklenen parça. Kapı: Worker gizlisi `STUDYO_ANAHTARI`, başlık `x-studyo-anahtari`, anahtar
   tarayıcıda saklanır. Taslaklar IndexedDB'de (+ kapanırken localStorage günlüğü). Doğrulayıcı Web Worker'da. Hareket
   düzenleyicisi, Komutlar ve Dene aynı oturumu (`studyo/oturum.ts`) paylaşır: tek geçmiş, Ctrl+Z her yerde.
@@ -77,11 +83,12 @@ Planlar `docs/superpowers/plans/`, tasarımlar `docs/superpowers/specs/`.
 | GPU görsel taban | kendi WebGL2 çizicimiz, Kapadokya sahnesi (canlı katmanlar, seyirci), HD Pehlivan (görsel kanıt) |
 | Stüdyo S1 | CharPack, yükleyici, çizim, kadro; Pehlivan paketi oyunda |
 | Stüdyo S2a | `/studyo` kapısı, Karakterler ekranı, hareket düzenleyicisi (GPU kare görünümü, kutu düzenleme, zaman çizelgesi, kare verisi, dışa aktarma) |
+| Stüdyo S3 | videodan hareket ekleme (tasarım 22), videodan yeni karakter, doku sıkıştırma, taslak sayfaları, zip dışa aktarma |
 | Stüdyo S2b | ortak oturum, Komutlar ve kombolar, Dene (taslak gerçek dövüşte, canlı ayar, ¼ hız, kare kare, kombo kaydı) |
 
 ## 5. Şu anki durum
 
-- Çalışma dalı `gorsel-kanit`, son commit `cb4f56d` (1 Aralık). Önizlemede yayında, CI ve duman testi yeşil.
+- Çalışma dalı `gorsel-kanit`: S3 bitti (28 Aralık), önizlemede. Emir'in denemesi bekleniyor.
 - `main` (üretim) yalnız Aşama 0'ı içeriyor; Emir birleştirmeyi henüz onaylamadı. `asama-1` dalı eski bir alt küme
   (`gorsel-kanit` onu tümüyle içerir).
 - Devir sırasında (24 Aralık) `e2e/kombo.spec.ts`'deki ara ara düşme düzeltildi (saat durdurulmadığı için kare
@@ -90,18 +97,17 @@ Planlar `docs/superpowers/plans/`, tasarımlar `docs/superpowers/specs/`.
 
 ## 6. Sıradaki iş (sırayla; Emir değiştirebilir)
 
-1. **S3 — Videodan hareket ekleme** (tasarım 22): Canva videolarını Stüdyo'ya sürükle, ekran kartında yeşil fonu ayıkla,
-   kareleri kes, çekimleri hareketlere dağıt (Python hattının tarayıcı karşılığı: `tools/sprite-hatti/video/`).
-   Çıktı KTX2/Basis sıkıştırılmış dokular (bütçe ≤128 MB). Önce Emir'e 3D karşılaştırma önerisinin cevabını sor
-   (bölüm 2, 9 Aralık).
-2. **S4 — Yayınlama** (tasarım 23): KV, sürümler, geri alma; oyun yayın kaydından okur; üretim gizlisini Emir kurar.
-3. **S5 — Pehlivan tam set**: eksik hareketlerin Canva videoları (yaklaşık 12 yeni üretim, her biri Emir onaylı) →
+1. **S4 — Yayınlama** (tasarım 23): KV, sürümler, geri alma; oyun yayın kaydından okur; üretim gizlisini Emir kurar.
+   S3'te eklenenler o güne dek yalnız Emir'in tarayıcısında taslaktır.
+2. **S5 — Pehlivan tam set**: başta 3D karşılaştırması (tek hareket, video ve 3D yan yana). Bugünkü 11 hareketi de eldeki
+   4 videodan Stüdyo'da yeniden ekle: yeni hat daha temiz (eskide Ateş Topu ve Gövde darbesinde kıspet yırtık, ayak
+   bileğinde gölge artığı var). Eksik hareketlerin Canva videoları (yaklaşık 12 yeni üretim, her biri Emir onaylı) →
    Stüdyo → yayın. Şu an 36 hareketin 11'i hazır.
-4. **Aşama 1d**: bilgisayar rakip, Arcade, karakter ve sahne seçimi, VS, Ayarlar (tuş atama), ses, açılış ekranı, güç
+3. **Aşama 1d**: bilgisayar rakip, Arcade, karakter ve sahne seçimi, VS, Ayarlar (tuş atama), ses, açılış ekranı, güç
    göstergesi ve süper, blok iptali, fırlatma, yuvarlanma, geri itme vuruşu, Modern kontroller. En sonda kol testleri.
    Aşama 1 kapısı: Emir aynı bilgisayarda biriyle oynar, akıcılık ölçülür, 10.000 rastgele maçta sıfır determinizm
    hatası, bütün menüler Playwright'tan geçer.
-5. Sonra: Aşama 2 online (WebRTC + rollback, lobi), Aşama 3 hesaplar / sıralama / turnuva / Windows sürümü, Aşama 5
+4. Sonra: Aşama 2 online (WebRTC + rollback, lobi), Aşama 3 hesaplar / sıralama / turnuva / Windows sürümü, Aşama 5
    karakterler (6 karakter), v1.0 sonrası Kolay mod, en sonda motorun açık kaynak yayını.
 
 Açık sorular (zamanı gelince): alan adı mı ücretsiz Cloudflare adresi mi (Aşama 3 başı); uzaktaki akrabaların ülkeleri
@@ -112,6 +118,10 @@ Açık sorular (zamanı gelince): alan adı mı ücretsiz Cloudflare adresi mi (
 - Canvas2d yedeğinde 2. oyuncunun rengi boyanmıyor.
 - Çizim geç gelirse dövüşün ilk saniyesinde doku yüklemesi takılma yapabilir.
 - 4K atlasta mipmap yok.
+- Kıspet maskesi koyu alt giysi arar: alt giysisi açık renkli yeni karakterde ikinci oyuncu aynı renkte olur.
+- Ayakkabılı karakterde zemin lekesi ayıklanmaz (çıplak ayakta ten rengi ayırıyor).
+- Dışa aktarılan zip'i geri yükleyen düğme yok.
+- Videodan ekle ekranından çıkınca eklenmemiş çekimler kaybolur (videolar yeniden sürüklenir).
 - Hareket düzenleyicisi her açılışta yeni bir WebGL bağlamı açıyor, eskisini açıkça bırakmıyor.
 - Stüdyo kapısında deneme sınırı (rate limit) yok.
 - Dene yalnız klavyeyle oynanıyor (kol desteği kol testleriyle).
@@ -128,12 +138,24 @@ Açık sorular (zamanı gelince): alan adı mı ücretsiz Cloudflare adresi mi (
   değil" önerisini gösterir; kombolar kendiliğinden güncellenmez.
 - Komutlar ekranında kartlar liste uzunluğu değişince kurulur, değer değişince yerinde güncellenir.
 
+## 8b. Önemli verilmiş kararlar (S3)
+
+- Zamanlamayı video değil oyun belirler: saldırıda kare verisi, yürüyüşte dövüşçünün hızı, zıplamada havada kalma süresi.
+- Vuruş kutusu her yeni saldırı çiziminde uçtan önerilir; vurulma kutusu yalnız o duruşun ilk çiziminde.
+- Art arda birkaç vuruş içeren çekimden duruşu en çok değiştiren tek vuruş alınır; vuruş karesi elle seçilebilir.
+- Yarı saydam ikinci figürün tarafında sıkı renk kuralı: içinden yeşil geçen her şey fondur (figür kolunu oynatıyor,
+  sabit plaka yetmiyor).
+- Çizimi olan hareketin yerine kendiliğinden çekim konmaz; boş Bekle ve yürüyüşler hazır gelir.
+- Sayfalar taslaktan önce kalıcı yazılır; sayfası kaybolan hareket yer tutucuya düşer, taslağın kalanı durur.
+
 ## 9. Hesaplar ve varlıklar
 
 - GitHub: `emircangencer-ctrl/dovus-oyunu`.
 - Cloudflare: Worker `dovus-oyunu`, hesap alt alanı `poverapizzeria.workers.dev`, Workers Builds depoya bağlı.
 - Canva: Pehlivan görseli, hareket videoları, Kapadokya arenası ve seyirci kimlikleri
-  `tools/sprite-hatti/video/BENIOKU.md`'de. Kaynak videolar depoda yok (git dışı); Canva'dan yeniden indirilir. Emir,
+  `tools/sprite-hatti/video/BENIOKU.md`'de. Kaynak videolar depoda yok (git dışı); Canva'dan yeniden indirilir. Bulut
+  oturumunda Canva adreslerine izin verildi (28 Aralık); video dosyası, geçici bir tasarıma konup MP4 dışa aktarılarak
+  alınıyor (`DAHfB-msATY`, "SysKO video indirme (geçici kopya)"; silinebilir). Emir,
   Canva dosyalarının bilgisayarında `C:\Users\LENOVO\Downloads` klasörüne indirilmesine izin verdi. Şu ana kadar 6 Canva
   video üretimi kullanıldı.
 - Claude Design: ekran tasarımları ve tasarım sistemi bağlantıları `docs/tasarim/BENIOKU.md`'de.
