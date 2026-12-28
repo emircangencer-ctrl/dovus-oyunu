@@ -21,6 +21,8 @@ export type Pose = {
   reach: number;
   sil: Uint8Array;
   touch: boolean;
+  /** önceki karenin kopyası: video daha düşük kare hızından çevrilmiş (24 → 30) */
+  repeat?: boolean;
 } | null;
 type Solid = NonNullable<Pose>;
 
@@ -78,6 +80,31 @@ const quantile = (v: readonly number[], q: number): number => {
   const s = [...v].sort((a, b) => a - b);
   return s[Math.min(s.length - 1, Math.floor(s.length * q))] ?? 0;
 };
+
+/**
+ * Kopya kareleri işaretler: Canva 24 karelik videoyu 30 kareyle dışa aktarırken her dört kareden birini tekrarlar.
+ * Çizime girerlerse hareket tekler. Kopya, çevresi hareketliyken kıpırdamayan karedir.
+ */
+export function markRepeats(poses: readonly Pose[], videoH: number): Pose[] {
+  const step = poses.map((p, i) => {
+    const q = poses[i - 1];
+    return p && q ? poseDiff(p, q) + Math.abs(p.hip - q.hip) / videoH : 1;
+  });
+  const still = step.flatMap((d, i) => {
+    const usual = quantile(step.slice(Math.max(1, i - 4), i + 5), 0.5);
+    return i > 0 && poses[i] && usual > 0.008 && d < usual * 0.25 ? [i] : [];
+  });
+  // çevrilmiş videoda kopyalar eşit aralıklıdır; tek tük duraksama (tekmenin en uç anı) kopya değildir
+  const gaps = new Map<number, number>();
+  for (let k = 1; k < still.length; k++) {
+    const g = (still[k] as number) - (still[k - 1] as number);
+    gaps.set(g, (gaps.get(g) ?? 0) + 1);
+  }
+  const [gap, count] = [...gaps].reduce((a, b) => (b[1] > a[1] ? b : a), [0, 0]);
+  if (count < 6 || count * 2 < still.length - 1) return [...poses];
+  const set = new Set(still);
+  return poses.map((p, i) => (p && set.has(i) && (set.has(i - gap) || set.has(i + gap)) ? { ...p, repeat: true } : p));
+}
 
 /** Kesintisiz bölümler: figürün olmadığı kareler ve ani sıçramalar böler. */
 function sections(poses: readonly Pose[], videoH: number): [number, number][] {
@@ -214,5 +241,11 @@ export function findShots(poses: readonly Pose[], videoH: number, fps: number): 
     ))
       shots.push({ from: a + f, to: a + t, kind: 'dur' });
   }
-  return shots.sort((x, y) => x.from - y.from);
+  // dönüş ve toparlanma adımları: yürüyüşe bitişik kısa parçalar kendi başına hareket değildir
+  const walks = shots.filter((s) => s.kind === 'ileri' || s.kind === 'geri');
+  const step = (s: Shot): boolean =>
+    s.kind === 'hareket' &&
+    s.to - s.from + 1 < sec(0.8) &&
+    walks.some((w) => (s.from >= w.to && s.from - w.to <= sec(0.6)) || (w.from >= s.to && w.from - s.to <= sec(0.6)));
+  return shots.filter((s) => !step(s)).sort((x, y) => x.from - y.from);
 }

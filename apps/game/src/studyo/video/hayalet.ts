@@ -1,24 +1,32 @@
-import { dilate, labels } from './bolge';
+import { labels } from './bolge';
 import { figure, type RawKey } from './kes';
 
 /**
- * Yapay zekâ videoya bazen sabit, yarı saydam ikinci bir figür ekliyor (Pehlivan'ın yumruk ve tekme videosu). Örnek
- * karelerin çoğunda aynı yerde duran ve izlenen dövüşçüye ait olmayan bölge hayalettir: orada fon, bölgenin kendi
- * zaman ortancası sayılır. Böylece üstüne uzanan kol ya da ayak kesilmeden kalır.
+ * Yapay zekâ videoya bazen yarı saydam ikinci bir figür ekliyor (Pehlivan'ın yumruk ve tekme videosu). Yerinde durur
+ * ama kolunu oynatabilir, dövüşçünün yumruğuna değebilir. Örnek karelerin çoğunda aynı yerde duran ve izlenen
+ * dövüşçüye ait olmayan figür hayalettir. Onun tarafında anahtar sıkılaşır (`anahtar.ts`): içinden yeşil geçen her şey
+ * fon sayılır, dövüşçünün oraya uzanan kolu ve ayağı kalır.
  */
 
-/** Örnekler videoya eşit aralıklı küçük ham anahtarlar. Bölge maskesi (kenar payıyla) ya da null. */
-export function findGhost(samples: readonly RawKey[]): Uint8Array<ArrayBuffer> | null {
+/** Hayaletin bulunduğu taraf: videonun genişliğine göre [başlangıç, bitiş] (0..1). */
+export type Zone = [number, number];
+
+/** Örnekler videoya eşit aralıklı küçük ham anahtarlar. */
+export function findGhost(samples: readonly RawKey[]): Zone | null {
   const first = samples[0];
   if (!first || samples.length < 4) return null;
   const { w, h } = first;
   const seen = new Uint16Array(w * h);
   const own = new Uint16Array(w * h);
   let near: number | null = null;
+  let fighter = 0;
+  let seenFighter = 0;
   for (const raw of samples) {
     const f = figure(raw, near);
     if (!f) continue;
     near = f.cx;
+    fighter += f.cx;
+    seenFighter++;
     for (let i = 0; i < w * h; i++) {
       if ((raw.px[i * 4] as number) >= 128) seen[i] = (seen[i] as number) + 1;
       if (f.lab[i] === f.label) own[i] = (own[i] as number) + 1;
@@ -32,35 +40,16 @@ export function findGhost(samples: readonly RawKey[]): Uint8Array<ArrayBuffer> |
     const l = r.lab[i] as number;
     if (l) mine[l] = (mine[l] as number) + (own[i] as number);
   }
-  // karelerin yarısından azında dövüşçünün parçası olan bölgeler; en az biri figür büyüklüğündeyse küçükleri de katılır
-  const alien = Array.from(r.area, (area, l) => l > 0 && (mine[l] as number) / area < samples.length / 2);
-  const found = alien.some((yes, l) => yes && (r.area[l] as number) >= w * h * 0.004);
-  const out = new Uint8Array(w * h);
-  for (let i = 0; i < out.length; i++) if (alien[r.lab[i] as number]) out[i] = 1;
-  const pad = Math.max(1, Math.round(w / 56));
-  return found ? dilate(out, w, h, pad, pad) : null;
-}
-
-/** Aynı bölgenin RGBA örneklerinden piksel piksel ortanca. */
-export function ghostPlate(samples: readonly Uint8Array[]): Uint8Array<ArrayBuffer> {
-  const n = samples.length;
-  const out = new Uint8Array(samples[0]?.length ?? 0);
-  const v = new Uint8Array(n);
-  for (let i = 0; i < out.length; i++) {
-    if ((i & 3) === 3) {
-      out[i] = 255;
-      continue;
-    }
-    for (let k = 0; k < n; k++) {
-      const x = (samples[k] as Uint8Array)[i] as number;
-      let j = k;
-      while (j > 0 && (v[j - 1] as number) > x) {
-        v[j] = v[j - 1] as number;
-        j--;
-      }
-      v[j] = x;
-    }
-    out[i] = v[n >> 1] as number;
+  // karelerin yarısından azında dövüşçünün parçası olan, figür boyunda bölge (yer gölgesi alçaktır)
+  let zone: Zone | null = null;
+  for (let l = 1; l <= r.n; l++) {
+    const [x0, y0, x1, y1] = r.box.subarray(l * 4, l * 4 + 4) as unknown as [number, number, number, number];
+    if ((mine[l] as number) / (r.area[l] as number) >= samples.length / 2) continue;
+    if (y1 - y0 < h * 0.4 || (r.area[l] as number) < w * h * 0.02) continue;
+    const arm = 0.2 * h;
+    const right = (r.cx[l] as number) > fighter / seenFighter;
+    const z: Zone = right ? [Math.max(0, x0 - arm) / w, 1] : [0, Math.min(w, x1 + arm) / w];
+    zone = zone ? [Math.min(zone[0], z[0]), Math.max(zone[1], z[1])] : z;
   }
-  return out;
+  return zone;
 }

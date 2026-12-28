@@ -1,5 +1,5 @@
-import { blur3 } from './bolge';
 import type { Gpu, Surface } from './gpu';
+import type { Zone } from './hayalet';
 import type { RawKey } from './kes';
 
 /**
@@ -36,27 +36,31 @@ void main() {
   vec4 a = texture(uNear, uv), b = texture(uFar, uv);
   o = vec4(mix(b.rgb / max(b.a, 1e-4), a.rgb / max(a.a, 1e-4), clamp(a.a * 4.0, 0.0, 1.0)), 1.0);
 }`;
-/** ham anahtar: r alfa, g ten, b fonumsu, a katılık */
-const FS_KEY = `uniform sampler2D uSrc, uBg, uPlate, uGhost; uniform float uFloor;${GREEN}
+/**
+ * ham anahtar: r alfa, g ten, b fonumsu, a katılık. `uZone` (hayalet figürün tarafı): içinden yeşil geçen yarı saydam
+ * figür de fondur; yalnız belirgin sıcak/soğuk renk (ten, kumaş), koyu ve beyaz yüzeyler dövüşçüdür.
+ */
+const FS_KEY = `uniform sampler2D uSrc, uBg; uniform float uFloor; uniform vec2 uZone;${GREEN}
 void main() {
   vec3 f = texture(uSrc, uv).rgb;
-  float gw = texture(uGhost, uv).r;
-  vec3 bg = mix(texture(uBg, uv).rgb, texture(uPlate, uv).rgb, gw);
+  vec3 bg = texture(uBg, uv).rgb;
   float gr = green(f);
-  float a1 = (1.0 - ease(0.05, 0.18, gr)) * (1.0 - gw);
-  float a2;
-  if (uv.y < uFloor) a2 = ease(0.09, 0.20, distance(f, bg));
+  float a = 1.0 - ease(0.05, 0.18, gr);
+  if (uv.y < uFloor) a = max(a, ease(0.09, 0.20, distance(f, bg)));
   else {
     vec3 cf = f / (f.r + f.g + f.b + 1e-3), cb = bg / (bg.r + bg.g + bg.b + 1e-3);
-    a2 = ease(0.10, 0.22, distance(cf, cb) * 3.0) * (1.0 - ease(0.02, 0.12, gr));
+    a = max(a, ease(0.10, 0.22, distance(cf, cb) * 3.0) * (1.0 - ease(0.02, 0.12, gr)));
   }
+  float hi = max(f.r, max(f.g, f.b)), lo = min(f.r, min(f.g, f.b));
+  float strict = max(1.0 - ease(-0.32, -0.20, gr), (1.0 - ease(0.04, 0.12, gr)) * max(1.0 - ease(0.22, 0.30, hi), ease(0.60, 0.70, lo)));
+  float zone = ease(uZone.x - 0.004, uZone.x + 0.004, uv.x) * (1.0 - ease(uZone.y - 0.004, uZone.y + 0.004, uv.x));
+  a = mix(a, min(a, strict), zone);
   float skin = ease(0.0, 0.05, f.r - f.g) * ease(0.12, 0.22, f.r);
   float teal = ease(0.02, 0.07, f.g - f.r) * ease(0.01, 0.05, f.b - f.r) * ease(0.10, 0.15, f.g + f.b);
-  o = vec4(max(a1, a2), skin, teal, 1.0 - ease(0.05, 0.45, gr));
+  o = vec4(a, skin, teal, 1.0 - ease(0.05, 0.45, gr));
 }`;
-
-/** Sabit yarı saydam figür (`hayalet.ts`): tam boy RGBA plaka ve çeyrek boy bölge maskesi. */
-export type Ghost = { plate: Uint8Array; mask: Uint8Array };
+/** hayalet yok: bölge videonun dışında */
+const NO_ZONE: Zone = [2, 3];
 
 export class Keyer {
   readonly frame: WebGLTexture;
@@ -67,9 +71,7 @@ export class Keyer {
   private readonly bg: Surface;
   private readonly out: Surface;
   private readonly small: Surface;
-  private readonly plate: WebGLTexture;
-  private readonly ghost: WebGLTexture;
-  private hasGhost = false;
+  private zone: Zone = NO_ZONE;
 
   constructor(
     private readonly gpu: Gpu,
@@ -86,25 +88,11 @@ export class Keyer {
     this.bg = gpu.surface(q, r, 'rgba8');
     this.out = gpu.surface(w, h, 'rgba8');
     this.small = gpu.surface(q, r, 'rgba8');
-    this.plate = gpu.texture();
-    this.ghost = gpu.texture();
-    gpu.uploadBytes(this.plate, 1, 1, new Uint8Array(4), 4);
-    gpu.uploadBytes(this.ghost, 1, 1, new Uint8Array(1), 1);
   }
 
-  /** `mask`: çeyrek çözünürlükte bölge (0/1); kenarı doğrusal süzgeçle yumuşar. */
-  setGhost(g: Ghost | null): void {
-    if (!g && !this.hasGhost) return;
-    this.hasGhost = !!g;
-    this.gpu.uploadBytes(this.plate, g ? this.w : 1, g ? this.h : 1, g?.plate ?? new Uint8Array(4), 4);
-    const weight = g
-      ? blur3(
-          g.mask.map((v) => v * 255),
-          this.bg.w,
-          this.bg.h,
-        )
-      : new Uint8Array(1);
-    this.gpu.uploadBytes(this.ghost, g ? this.bg.w : 1, g ? this.bg.h : 1, weight, 1);
+  /** Hayalet figürün tarafı; kenara dayanan uç videonun dışına taşar. */
+  setGhost(z: Zone | null): void {
+    this.zone = z ? [z[0] <= 0 ? -1 : z[0], z[1] >= 1 ? 2 : z[1]] : NO_ZONE;
   }
 
   /** Kareyi yükler ve fonunu tahmin eder; sonucu `background()` ve `key()` kullanır. Kare dokusu bir sonraki `load`'a dek durur. */
@@ -138,19 +126,10 @@ export class Keyer {
     this.gpu.pass(FS_KEY, to, {
       uSrc: this.frame,
       uBg: this.bg.tex,
-      uPlate: this.plate,
-      uGhost: this.ghost,
       uFloor: floorY / this.h,
+      uZone: this.zone,
     });
     return { w: to.w, h: to.h, px: this.gpu.read(to) };
-  }
-
-  /** Karenin kendisi (RGBA, tam boy); hayalet plakası için. */
-  pixels(): Uint8Array<ArrayBuffer> {
-    this.gpu.pass('uniform sampler2D uSrc; void main() { o = vec4(texture(uSrc, uv).rgb, 1.0); }', this.out, {
-      uSrc: this.frame,
-    });
-    return this.gpu.read(this.out);
   }
 }
 

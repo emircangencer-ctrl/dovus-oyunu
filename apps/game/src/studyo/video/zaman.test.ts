@@ -200,4 +200,26 @@ describe('hareket planı', () => {
     expect(m.frames).not.toContain(5);
     expect(m.frames).not.toContain(20);
   });
+
+  test('tekrar eden kareler çizime girmez, süre videonun gerçek süresinden', () => {
+    // 40 karelik döngü, 30 karelik videoda 50 kare sürer (her beşinci kopya)
+    const p = many(110, (i) => {
+      const k = Math.floor(i / 5) * 4 + Math.min(i % 5, 3);
+      return { ...pose({ phase: k % 40 }), ...(i % 5 === 4 ? { repeat: true } : {}) };
+    });
+    const m = planMove(
+      pack,
+      { kind: 'slot', slot: 'bekle' },
+      {
+        poses: p,
+        shot: { from: 0, to: 109, kind: 'dur' },
+        active: null,
+        fps: 30,
+        scale: 0.7,
+        sole: 740,
+      },
+    );
+    expect(m.frames.some((f) => f % 5 === 4)).toBe(false);
+    expect(sum(m.ticks)).toBe(100); // 50 kare / 30 fps
+  });
 });

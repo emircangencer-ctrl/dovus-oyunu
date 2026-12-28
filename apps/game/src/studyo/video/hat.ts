@@ -1,12 +1,12 @@
 import type { Box } from '@dovus/fight';
 import type { CharPack } from '../../karakter/paket';
 import type { MoveRef } from '../model';
-import { floorRow, type Ghost, Keyer } from './anahtar';
+import { floorRow, Keyer } from './anahtar';
 import { type Finished, Finisher } from './bitir';
-import { findShots, type Pose, poseOf, type Shot, SIL_H, SIL_W } from './cekim';
+import { findShots, markRepeats, type Pose, poseOf, type Shot, SIL_H, SIL_W } from './cekim';
 import type { NewMove } from './ekle';
 import { Gpu } from './gpu';
-import { findGhost, ghostPlate } from './hayalet';
+import { findGhost, type Zone } from './hayalet';
 import type { Built, Preview, Progress, ShotInfo, ShotRequest, VideoInfo } from './ileti';
 import { type Cut, cut, type RawKey, type SoleKind, soleKind } from './kes';
 import { mostlyMasked } from './kispet';
@@ -30,7 +30,7 @@ type Video = {
   src: VideoSource;
   floor: number;
   sole: SoleKind;
-  ghost: Ghost | null;
+  ghost: Zone | null;
   poses: Pose[];
   /** duruştaki boy ve ayak tabanı (video pikseli) */
   stand: number;
@@ -67,7 +67,7 @@ export class VideoLine {
     };
   }
 
-  private tools(v: { src: VideoSource; ghost: Ghost | null }): { keyer: Keyer; finisher: Finisher } {
+  private tools(v: { src: VideoSource; ghost: Zone | null }): { keyer: Keyer; finisher: Finisher } {
     this.gpu ??= new Gpu();
     const { w, h } = v.src;
     if (!this.keyer || !this.finisher || this.keyer.w !== w || this.keyer.h !== h) {
@@ -99,7 +99,7 @@ export class VideoLine {
     const { keyer } = this.tools({ src, ghost: null });
     const n = Math.min(SAMPLES, src.count);
     const picks = Array.from({ length: n }, (_, i) => Math.floor(((i + 0.5) * src.count) / n));
-    const total = src.count + 2 * n;
+    const total = src.count + n;
     let done = 0;
     const tick = (): void => {
       check();
@@ -123,18 +123,8 @@ export class VideoLine {
     if ((clear[clear.length >> 1] ?? 0) < 0.3)
       throw new Error('Yeşil fon bulunamadı: video düz yeşil fonda, sabit kamerayla olmalı.');
     const floor = floorRow(bgs, src.h);
-    const mask = findGhost(small);
-    let ghost: Ghost | null = null;
-    if (mask) {
-      const px: Uint8Array[] = [];
-      for await (const { frame } of src.frames(picks)) {
-        keyer.load(frame);
-        px.push(keyer.pixels());
-        tick();
-      }
-      ghost = { mask, plate: ghostPlate(px) };
-      keyer.setGhost(ghost);
-    }
+    const ghost = findGhost(small);
+    keyer.setGhost(ghost);
     // duruş: ilk yarım saniye tam çözünürlükte (boy ve ayak tabanı buradan)
     const start = Array.from({ length: Math.min(5, src.count) }, (_, i) =>
       Math.min(src.count - 1, Math.round((i * src.fps) / 10)),
@@ -169,7 +159,7 @@ export class VideoLine {
       floor,
       sole,
       ghost,
-      poses,
+      poses: markRepeats(poses, src.h),
       stand: mid(stance.map((c) => c.h)) || mid(boxes.map((p) => p.box[3] - p.box[1])),
       ground: mid(stance.map((c) => c.sole)) || mid(boxes.map((p) => p.sole)),
     };

@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { findShots, type Pose, poseDiff, SIL_H, SIL_W } from './cekim';
+import { findShots, markRepeats, type Pose, poseDiff, SIL_H, SIL_W } from './cekim';
 
 const FPS = 24;
 /** Gövde + öne uzanan kol (0..1) + bacak salınımı; kalça silüetin ortasında. */
@@ -12,7 +12,10 @@ function pose(x: number, arm = 0, leg = 0, breath = 0): Pose {
   rect(c - 6, 6, c + 6 + breath, 28);
   rect(c - 6 - leg, 28, c - 2 - leg, 46);
   rect(c + 2 + leg, 28, c + 6 + leg, 46);
-  rect(c + 6, 12, c + 6 + Math.round(arm * 20), 15);
+  // kolun ucu hücrenin bir bölümünü kaplar (gerçek silüet gibi yumuşak)
+  const tip = c + 6 + Math.floor(arm * 20);
+  rect(c + 6, 12, tip, 15);
+  for (let y = 12; y < 15; y++) sil[y * SIL_W + tip] = 255 * ((arm * 20) % 1);
   const reach = x + 100 + arm * 300;
   return { box: [x - 100, 80, reach, 740], hip: x, cx: x, cy: 400, sole: 740, reach, sil, touch: false };
 }
@@ -54,6 +57,12 @@ describe('çekim bulma', () => {
     expect(Math.abs((list[1]?.from ?? 0) - 36)).toBeLessThan(8);
   });
 
+  test('yürüyüşe bitişik kısa geçiş ayrı çekim sayılmaz; duruştan yapılan kısa vuruş sayılır', () => {
+    const turn = Array.from({ length: 18 }, (_, i) => pose(520, Math.sin((Math.PI * i) / 17)));
+    expect(kinds([...walk(40, 200, 8), ...turn, ...walk(40, 520, -8)])).toEqual(['ileri', 'geri']);
+    expect(kinds([...idle(30), ...punch(12), ...idle(30)])).toEqual(['dur', 'hareket', 'dur']);
+  });
+
   test('hiç hareket yoksa tek duruş; figür yoksa boş; çok kısa parça atılır', () => {
     expect(kinds(idle(40))).toEqual(['dur']);
     expect(kinds([])).toEqual([]);
@@ -77,5 +86,25 @@ describe('çekim bulma', () => {
     const c = pose(5, 1) as NonNullable<Pose>;
     expect(poseDiff(a, pose(700) as NonNullable<Pose>)).toBe(0);
     expect(poseDiff(a, c)).toBeGreaterThan(poseDiff(a, b));
+  });
+
+  const slide = Array.from({ length: 40 }, (_, i) => pose(480 + 8 * i, 0.4 + 0.3 * Math.sin(i / 3)));
+  test('24 karelik video 30’a çıkarılmışsa tekrar eden kareler işaretlenir', () => {
+    const real = [...idle(24), ...punch(24), ...slide] as NonNullable<Pose>[];
+    // her dört kareden biri iki kez, ikinci kopyada sıkıştırma gürültüsü
+    const p = real.flatMap((q, i) =>
+      i % 4 === 3 ? [q, { ...q, hip: q.hip + 0.05, sil: q.sil.map((v, k) => (k % 97 ? v : v ^ 1)) }] : [q],
+    );
+    const out = markRepeats(p, 768);
+    const marked = out.flatMap((q, i) => (q?.repeat ? [i] : []));
+    // hareketli bölümlerdeki kopyaların hepsi; hareketsizde kopya ayırt edilemez, zararı da yok
+    const moving = p.flatMap((_, i) => (i % 5 === 4 && i > 32 ? [i] : []));
+    expect(moving.filter((i) => !marked.includes(i)).length).toBeLessThanOrEqual(3);
+    expect(marked.every((i) => i % 5 === 4)).toBe(true);
+  });
+
+  test('gerçek 24 karelik videoda hiçbir kare tekrar sayılmaz', () => {
+    const out = markRepeats([...idle(24), ...punch(24), ...slide], 768);
+    expect(out.some((q) => q?.repeat)).toBe(false);
   });
 });

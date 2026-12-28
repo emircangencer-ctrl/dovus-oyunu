@@ -72,7 +72,8 @@ export function spread(frames: readonly number[], total: number, max: number): {
 
 const usable = (poses: readonly Pose[], from: number, to: number): number[] => {
   const out: number[] = [];
-  for (let i = Math.max(0, from); i <= Math.min(to, poses.length - 1); i++) if (poses[i]) out.push(i);
+  for (let i = Math.max(0, from); i <= Math.min(to, poses.length - 1); i++)
+    if (poses[i] && !poses[i]?.repeat) out.push(i);
   return out;
 };
 
@@ -197,7 +198,8 @@ export function planMove(p: CharPack, ref: MoveRef, o: PlanInput): MovePlan {
     let cycle = l ? usable(poses, l[0], l[1] - 1) : list;
     // döngü çıkmıyorsa ileri-geri: başa sıçramaz
     if (!l) cycle = [...list, ...list.slice(1, -1).reverse()];
-    const { f, t } = spread(cycle, Math.max(1, Math.round((cycle.length * 60) / fps)), max);
+    const long = l ? l[1] - l[0] : 2 * (shot.to - shot.from);
+    const { f, t } = spread(cycle, Math.max(1, Math.round((long * 60) / fps)), max);
     const base = poses[f[0] as number] as Solid;
     return { frames: f, ticks: t, active: null, loop: 0, anchors: f.map(() => [base.hip, sole]) };
   }
@@ -205,10 +207,10 @@ export function planMove(p: CharPack, ref: MoveRef, o: PlanInput): MovePlan {
     const l = findLoop(poses, shot.from, shot.to, Math.round(0.6 * fps), Math.round(2.1 * fps));
     const cycle = l ? usable(poses, l[0], l[1] - 1) : list;
     const path = hipPath(poses, cycle, true);
-    const dist = path(cycle.at(-1) as number) - path(cycle[0] as number);
-    const turn = (dist * cycle.length) / Math.max(cycle.length - 1, 1); // bir turda gidilen yol
+    const period = l ? l[1] - l[0] : shot.to - shot.from + 1;
+    const turn = path((cycle[0] as number) + period) - path(cycle[0] as number); // bir turda gidilen yol
     const speed = slot === 'kos' ? d.run : slot === 'yuru_geri' ? d.walkB : d.walkF;
-    const real = (cycle.length * 60) / fps;
+    const real = (period * 60) / fps;
     const perTick = Math.abs(speed) / 256 / (p.art?.scale ?? 0.5); // sprite pikseli / oyun karesi
     // yerinde yürüyen videoda yol yok: biraz hızlandırılmış gerçek süre
     const ticks =
@@ -239,7 +241,11 @@ export function planMove(p: CharPack, ref: MoveRef, o: PlanInput): MovePlan {
     const k = list.findIndex((i) => height(poses[i] as Solid) <= low + height(guard) * 0.02);
     list = list.slice(0, k + 1);
   }
-  const { f, t } = spread(list, rule?.ticks ?? Math.max(1, Math.round((list.length * 60) / fps)), max);
+  const { f, t } = spread(
+    list,
+    rule?.ticks ?? Math.max(1, Math.round((((list.at(-1) as number) - (list[0] as number) + 1) * 60) / fps)),
+    max,
+  );
   if (rule?.end === 'alcak' && f.length) f[f.length - 1] = list.at(-1) as number;
   const at =
     slot === 'darbe_hava'
