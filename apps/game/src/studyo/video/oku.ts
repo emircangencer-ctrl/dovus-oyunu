@@ -15,6 +15,7 @@ export type VideoSource = {
 const MAX_H = 1080;
 /** bundan uzun video yanlış dosyadır (Canva hareket videoları ~15 sn) */
 const MAX_SEC = 90;
+const MIN_FRAMES = 10;
 
 export async function openVideo(file: Blob): Promise<VideoSource> {
   if (typeof VideoDecoder !== 'function')
@@ -31,7 +32,8 @@ export async function openVideo(file: Blob): Promise<VideoSource> {
     at.sort((a, b) => a - b);
     const first = at[0];
     const last = at.at(-1);
-    if (first === undefined || last === undefined) throw new Error('Videoda hiç kare yok.');
+    if (first === undefined || last === undefined || at.length < MIN_FRAMES)
+      throw new Error(`Video çok kısa (${at.length} kare): en az yarım saniyelik bir hareket olmalı.`);
     if (last - first > MAX_SEC)
       throw new Error(`Video çok uzun (${Math.round(last - first)} sn): en çok ${MAX_SEC} sn.`);
     const k = Math.min(1, MAX_H / track.displayHeight);

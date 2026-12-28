@@ -280,10 +280,12 @@ export function createVideoScreen(id: string, ctx: StudioCtx, files: readonly Fi
           openPicker(it);
         });
         row.append(it.card.root);
-        // duruş ve yürüyüş kendini belli eder: hareketi hazır gelir, istenirse değiştirilir
-        if (s.kind !== 'hareket') {
+        // duruş ve yürüyüş kendini belli eder: hareketi hazır gelir. Çizimi olan hareketin yerine kendiliğinden konmaz:
+        // yalnız tekme eklemek isteyen, bekleme duruşunu fark etmeden değiştirmesin
+        const pack = session?.current;
+        if (s.kind !== 'hareket' && pack) {
           const ref: MoveRef = { kind: 'slot', slot: KIND_HINT[s.kind] };
-          if (!items.some((x) => sameRef(x.ref, ref))) assign(it, ref);
+          if (!ownAnim(pack, ref) && !items.some((x) => sameRef(x.ref, ref))) assign(it, ref);
         }
       }
       if (selected < 0 && items.length) select(0);

@@ -63,10 +63,9 @@ test('video sürüklenir, çekim Hafif Tekme olur, düzenleyicide ve Dene’de �
   await page.dispatchEvent('body', 'drop', { dataTransfer: data });
   await expect(page.getByTestId('cekim-2')).toBeVisible({ timeout: 90_000 });
   expect((await hook(page)).cekim).toBe(2);
-  // duruş kendini belli eder, tekme seçim bekler
-  await expect(page.getByTestId('cekim-1')).toContainText('Bekle');
+  // Pehlivan'ın Bekle çizimi var: duruş çekimi kendiliğinden onun yerine konmaz, seçim Emir'in
+  await expect(page.getByTestId('cekim-1')).toContainText('ATANMADI');
   await expect(page.getByTestId('cekim-2')).toContainText('ATANMADI');
-  await pick(page, 1, 'BOŞ BIRAK');
   await pick(page, 2, 'Hafif Tekme');
   await expect(page.getByTestId('cekim-2')).toContainText('YENİ ÇİZİM', { timeout: 60_000 });
   await expect(page.getByTestId('kv-vurus')).toBeVisible();
@@ -118,10 +117,11 @@ test('hatalı dosyalar nedenini söyler; ötekiler yine açılır', async ({ pag
   await openVideoTab(page);
   await page
     .getByLabel('Video seç')
-    .setInputFiles([ornek('bozuk.mp4'), ornek('yesilsiz.mp4'), ornek('kisa-hayalet.mp4')]);
+    .setInputFiles([ornek('bozuk.mp4'), ornek('yesilsiz.mp4'), ornek('cok-kisa.mp4'), ornek('kisa-hayalet.mp4')]);
   const errors = page.getByRole('alert');
   await expect(errors).toContainText(/bozuk\.mp4: Bu dosyada görüntü yok ya da dosya bozuk/, { timeout: 30_000 });
   await expect(errors).toContainText(/yesilsiz\.mp4: Yeşil fon bulunamadı/, { timeout: 60_000 });
+  await expect(errors).toContainText(/cok-kisa\.mp4: Video çok kısa/, { timeout: 60_000 });
   await expect(page.getByTestId('cekim-1')).toBeVisible({ timeout: 90_000 });
   // yapay zekânın eklediği ikinci figür kendiliğinden silinir
   await expect(page.getByLabel('İşleme ayarları')).toContainText('2. FİGÜR SİLİNDİ');
@@ -167,6 +167,8 @@ test('yeni karakter: ad ve videoyla açılır, Bekle olmadan eklenmez, dövüş�
   await page.getByLabel('Yeni karakterin videoları').setInputFiles(ornek('kisa.mp4'));
   await expect(page.getByRole('heading', { name: 'AYŞE' })).toBeVisible();
   await expect(page.getByTestId('cekim-2')).toBeVisible({ timeout: 90_000 });
+  // duruş kendini belli eder: boş olan Bekle'ye hazır gelir
+  await expect(page.getByTestId('cekim-1')).toContainText('Bekle');
   // boy yalnız ilk eklemede seçilir
   await page.getByTestId('kv-boy').getByRole('textbox').fill('80');
   await page.getByTestId('kv-boy').getByRole('textbox').press('Enter');
