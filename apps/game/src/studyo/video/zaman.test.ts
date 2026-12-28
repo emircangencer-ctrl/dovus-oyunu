@@ -61,6 +61,16 @@ describe('dağıtma', () => {
   });
 });
 
+test('sınır yüzünden seyreltilen döngü eşit aralıklıdır (tekleme olmaz)', () => {
+  const r = spread(
+    Array.from({ length: 48 }, (_, i) => i),
+    120,
+    32,
+  );
+  expect(new Set(r.f.slice(1).map((f, i) => f - (r.f[i] as number)))).toEqual(new Set([2]));
+  expect(new Set(r.t)).toEqual(new Set([5]));
+});
+
 describe('vuruş karesi', () => {
   test('uç en uzağa ilk vardığında', () => {
     const p = many(30, (i) => pose({ reach: 100 + 300 * Math.min(1, Math.max(0, (i - 5) / 8)) * (i > 20 ? 0.3 : 1) }));

@@ -60,7 +60,9 @@ export function frameLimit(ref: MoveRef): number {
 
 /** Kareleri `total` süreye eşit yayar; en çok `max` adım. Atlanan kareler aralıklı seçilir. */
 export function spread(frames: readonly number[], total: number, max: number): { f: number[]; t: number[] } {
-  const n = Math.min(frames.length, total, max);
+  let n = Math.min(frames.length, total, max);
+  // süre yetiyor da kare sınırı aşılıyorsa eşit aralıkla seyrelt: 1-2-1-2 atlama gözle tekler
+  if (frames.length > max && total >= frames.length) n = Math.floor(frames.length / Math.ceil(frames.length / max));
   const f: number[] = [];
   const t: number[] = [];
   for (let k = 0; k < n; k++) {

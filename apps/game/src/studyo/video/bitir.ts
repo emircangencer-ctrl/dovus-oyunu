@@ -9,9 +9,9 @@ import { kispetMask } from './kispet';
 
 /**
  * küçültme: alan ortalaması, ön-çarpımlı; yeşil taşma kenarda sert, içeride hafif alınır. Uzuvların arasında kalmış
- * yeşil cep ve kenardaki fon karışımı dış hattın koyu rengine döner: yeşil leke değil gölge gibi görünür.
+ * yeşil cep ve kenardaki fon karışımı nötr koyuya döner: yeşil leke değil gölge gibi görünür.
  */
-const FS_SCALE = `uniform sampler2D uSrc, uAlpha; uniform vec2 uSize, uAt, uCut; uniform float uK, uFlip, uGreen; uniform vec3 uLine;
+const FS_SCALE = `uniform sampler2D uSrc, uAlpha; uniform vec2 uSize, uAt, uCut; uniform float uK, uFlip, uGreen; uniform vec3 uShade;
 vec4 texel(vec2 p) {
   vec2 q = p - uAt;
   if (q.x < 0.0 || q.y < 0.0 || q.x >= uCut.x || q.y >= uCut.y) return vec4(0.0);
@@ -22,7 +22,7 @@ vec4 texel(vec2 p) {
                    min(texelFetch(uAlpha, ivec2(clamp(q + vec2(0, 3), vec2(0), lim)), 0).r, texelFetch(uAlpha, ivec2(clamp(q - vec2(0, 3), vec2(0), lim)), 0).r));
   vec3 c = texture(uSrc, (p + 0.5) / uSize).rgb;
   float gr = (c.g - max(c.r, c.b)) / (c.g + 0.04);
-  c = mix(c, uLine, ease(0.45 * uGreen, 0.85 * uGreen, gr));
+  c = mix(c, uShade, ease(0.45 * uGreen, 0.85 * uGreen, gr));
   c.g = min(c.g, max(c.r, c.b) + 0.015 * step(0.99, core));
   return vec4(c * a, a);
 }
@@ -99,6 +99,8 @@ export type FinishOpts = {
 };
 
 const LINE = [0.11, 0.05, 0.07];
+/** yeşil cebin ve kumaştaki yeşil yansımanın yerine: siyah kumaşla uyuşan nötr koyu */
+const SHADE = [0.04, 0.037, 0.045];
 
 export class Finisher {
   private readonly alpha: WebGLTexture;
@@ -135,7 +137,7 @@ export class Finisher {
         uK: o.scale,
         uFlip: o.flip ? 1 : 0,
         uGreen: o.green,
-        uLine: LINE,
+        uShade: SHADE,
         uOrg: [x0, y0],
         uOutW: w,
       },
