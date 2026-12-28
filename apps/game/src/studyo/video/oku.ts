@@ -1,4 +1,4 @@
-import { ALL_FORMATS, BlobSource, EncodedPacketSink, Input, VideoSampleSink } from 'mediabunny';
+import { BlobSource, EncodedPacketSink, Input, MP4, QTFF, VideoSampleSink, WEBM } from 'mediabunny';
 
 /** Videoyu kare kare okur: kareler ekran kartının çözücüsünden (WebCodecs) gelir, ekrana oynatılmaz. */
 export type VideoSource = {
@@ -19,7 +19,7 @@ const MAX_SEC = 90;
 export async function openVideo(file: Blob): Promise<VideoSource> {
   if (typeof VideoDecoder !== 'function')
     throw new Error('Bu tarayıcı videoyu kare kare okuyamıyor: Chrome ya da Edge ile aç.');
-  const input = new Input({ source: new BlobSource(file), formats: ALL_FORMATS });
+  const input = new Input({ source: new BlobSource(file), formats: [MP4, QTFF, WEBM] });
   try {
     const track = await input.getPrimaryVideoTrack().catch(() => null);
     if (!track) throw new Error('Bu dosyada görüntü yok ya da dosya bozuk: Canva’dan MP4 olarak indir.');

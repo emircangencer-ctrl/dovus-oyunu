@@ -49,14 +49,14 @@ const sameRef = (a: MoveRef, b: MoveRef): boolean =>
   a.kind === 'slot' ? b.kind === 'slot' && a.slot === b.slot : b.kind === 'attack' && a.index === b.index;
 
 /** Hareket düzenleyici (tasarım 19): liste, kare görünümü ve kutular, zaman çizelgesi, kare verisi. */
-export function createEditor(id: string, ctx: StudioCtx): StudioScreen {
+export function createEditor(id: string, ctx: StudioCtx, first?: MoveRef): StudioScreen {
   const { stage, body } = studioStage('');
   stage.classList.add('st-duzen');
   let stopped = false;
   let session: Session | null = null;
   let offs: Array<() => void> = [];
   let preview: CharPack | null = null;
-  let sel: MoveRef = { kind: 'slot', slot: 'bekle' };
+  let sel: MoveRef = first ?? { kind: 'slot', slot: 'bekle' };
   let step = 0;
   let shown = 0;
   let playing = false;

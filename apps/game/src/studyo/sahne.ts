@@ -1,5 +1,6 @@
 import type { Display } from '../gorunum/display';
 import { el } from '../ui/dom';
+import type { MoveRef } from './model';
 import type { Session } from './oturum';
 import type { DraftStore } from './taslak';
 
@@ -13,7 +14,10 @@ export type StudioScreen = {
 };
 export type StudioNav = {
   karakterler(): void;
-  duzenle(id: string): void;
+  /** `first`: açılışta seçili hareket (videodan eklenen) */
+  duzenle(id: string, first?: MoveRef): void;
+  /** `files`: ekran açılınca hemen okunacak videolar */
+  videodan(id: string, files?: readonly File[]): void;
   komutlar(id: string): void;
   dene(id: string): void;
 };
@@ -97,15 +101,17 @@ export function stepper(
   };
 }
 
-/** Karakter ekranlarının üstü (tasarım 19–20): geri, sekmeler, DENE / YAYINLA. */
-export function characterHeader(id: string, ctx: StudioCtx, tab: 'hareketler' | 'komutlar'): HTMLElement[] {
+type StudioTab = 'hareketler' | 'komutlar' | 'video';
+
+/** Karakter ekranlarının üstü (tasarım 19–22): geri, sekmeler, DENE / YAYINLA. */
+export function characterHeader(id: string, ctx: StudioCtx, tab: StudioTab): HTMLElement[] {
   const back = button('st-geri', '‹ KARAKTERLER');
   back.addEventListener('click', () => ctx.nav.karakterler());
   const tabs = el('div', { class: 'st-sekmeler', role: 'tablist' });
-  const TABS: readonly (readonly [string, 'hareketler' | 'komutlar' | null])[] = [
+  const TABS: readonly (readonly [string, StudioTab | null])[] = [
     ['HAREKETLER', 'hareketler'],
     ['KOMUTLAR VE KOMBOLAR', 'komutlar'],
-    ['VİDEODAN EKLE', null],
+    ['VİDEODAN EKLE', 'video'],
     ['SÜRÜMLER', null],
   ];
   for (const [label, key] of TABS) {
@@ -120,8 +126,10 @@ export function characterHeader(id: string, ctx: StudioCtx, tab: 'hareketler' | 
     if (!key) {
       t.disabled = true;
       t.append(el('span', { class: 'ds-btn__soon' }, 'YAKINDA'));
-    } else if (!on)
-      t.addEventListener('click', () => (key === 'hareketler' ? ctx.nav.duzenle(id) : ctx.nav.komutlar(id)));
+    } else if (!on) {
+      const go = { hareketler: ctx.nav.duzenle, komutlar: ctx.nav.komutlar, video: ctx.nav.videodan }[key];
+      t.addEventListener('click', () => go(id));
+    }
     tabs.append(t);
   }
   const top = el('div', { class: 'st-ust-eylem' });

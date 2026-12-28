@@ -10,6 +10,7 @@ import { openSession, type Session } from './oturum';
 import type { StudioCtx, StudioNav, StudioScreen } from './sahne';
 import { idbPages } from './sayfalar';
 import { idbStore } from './taslak';
+import { createVideoScreen } from './videodan';
 
 /**
  * Karakter Stüdyosu (`/studyo`): yalnız yönetici. Oyundan ayrı yüklenir; oyun tuvali kullanılmaz (kare görünümü
@@ -40,9 +41,13 @@ export function startStudio(canvas: HTMLCanvasElement, ui: HTMLElement): void {
       here = () => nav.karakterler();
       show(createCharacters(ctx));
     },
-    duzenle: (id) => {
+    duzenle: (id, first) => {
       here = () => nav.duzenle(id);
-      show(createEditor(id, ctx));
+      show(createEditor(id, ctx, first));
+    },
+    videodan: (id, files) => {
+      here = () => nav.videodan(id);
+      show(createVideoScreen(id, ctx, files));
     },
     komutlar: (id) => {
       here = () => nav.komutlar(id);

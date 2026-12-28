@@ -1131,3 +1131,313 @@ button.st-sekme:hover:not(:disabled, .is-on) {
   font: 400 30px / 1 var(--font-pixel);
   color: var(--text-muted);
 }
+
+/* ---------- Videodan ekle (tasarım 22) ---------- */
+.st-gizli {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.st-birak {
+  position: absolute;
+  left: 64px;
+  top: 260px;
+  width: 1180px;
+  height: 160px;
+  display: flex;
+  align-items: center;
+  gap: 32px;
+  padding: 0 40px;
+  box-sizing: border-box;
+  border: 4px dashed var(--ember-500);
+  background: color-mix(in srgb, var(--navy-950) 60%, transparent);
+  color: var(--ember-400);
+  text-align: left;
+  cursor: pointer;
+}
+
+.st-birak:hover,
+.st-birak.is-uzerinde {
+  background: color-mix(in srgb, var(--navy-700) 80%, transparent);
+}
+
+.st-birak.is-uzerinde {
+  border-style: solid;
+}
+
+.st-birak svg {
+  flex: none;
+  width: 80px;
+  height: 80px;
+}
+
+.st-birak__metin {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  font: 400 28px / 1.1 var(--font-pixel);
+  color: var(--text-muted);
+}
+
+.st-birak__metin b {
+  font: 400 40px / 1.1 var(--font-pixel);
+  color: var(--text-primary);
+}
+
+.st-birak.is-hatali .st-birak__metin span {
+  visibility: hidden;
+}
+
+.st-video-hatalar {
+  position: absolute;
+  z-index: 1;
+  left: 68px;
+  bottom: 664px;
+  width: 1172px;
+  font: 400 28px / 1.2 var(--font-pixel);
+  color: var(--stop-300);
+}
+
+.st-video-hatalar p {
+  margin: 0;
+  padding: 5px 40px;
+  background: var(--navy-950);
+}
+
+.st-cekim-baslik {
+  position: absolute;
+  left: 40px;
+  top: 440px;
+}
+
+.st-cekimler {
+  position: absolute;
+  left: 64px;
+  top: 484px;
+  width: 1180px;
+  height: 356px;
+  display: flex;
+  gap: 20px;
+  overflow-x: auto;
+  scrollbar-color: var(--navy-600) transparent;
+}
+
+.st-cekim-bos {
+  padding-top: 24px;
+}
+
+.st-cekim {
+  flex: none;
+  width: 280px;
+  height: 340px;
+  min-width: 0;
+  padding: 0;
+  box-sizing: border-box;
+  cursor: pointer;
+}
+
+.st-cekim.is-on {
+  box-shadow: 0 0 0 4px var(--ember-500);
+  outline-offset: -4px;
+  outline: 4px solid var(--ember-500);
+}
+
+.st-cekim img {
+  display: block;
+  width: 100%;
+  height: 170px;
+  object-fit: cover;
+}
+
+.st-cekim__bilgi {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px 12px;
+  font: 400 28px / 1 var(--font-pixel);
+  color: var(--text-secondary);
+}
+
+.st-cekim__hareket {
+  width: 100%;
+  justify-content: space-between;
+  color: var(--text-primary);
+}
+
+.st-cekim__hareket span:first-child {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.st-cekim__not {
+  font-size: 24px;
+  color: var(--text-muted);
+}
+
+.st-cekim__not.st-iyi {
+  color: var(--go-500);
+}
+
+.st-cekim__not.st-uyari {
+  color: var(--gold-300);
+}
+
+.st-cekim__not.st-kotu {
+  color: var(--stop-300);
+}
+
+.st-islem {
+  position: absolute;
+  left: 64px;
+  top: 852px;
+  width: 1180px;
+}
+
+.st-islem__metin {
+  display: flex;
+  justify-content: space-between;
+  min-height: 30px;
+  margin-bottom: 10px;
+  font: 400 30px / 1 var(--font-pixel);
+  color: var(--text-secondary);
+}
+
+.st-bar--kalin {
+  height: 18px;
+}
+
+.st-bar--kalin i {
+  background: var(--ember-500);
+}
+
+.st-bar[hidden] {
+  display: block;
+  visibility: hidden;
+}
+
+.st-islem__eylem {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin-top: 20px;
+}
+
+.st-islem__eylem .ds-button {
+  min-width: 0;
+}
+
+.st-video-panel {
+  position: absolute;
+  left: 1276px;
+  top: 260px;
+  width: 580px;
+  height: 732px;
+  min-width: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+.st-video-panel [hidden] {
+  display: none;
+}
+
+.st-once-sonra {
+  display: flex;
+  gap: 16px;
+  padding: 8px 24px 0;
+}
+
+.st-once-sonra figure {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+}
+
+.st-once-sonra img,
+.st-once-sonra canvas {
+  display: block;
+  width: 100%;
+  height: 208px;
+  object-fit: cover;
+}
+
+.st-once-sonra .st-baslik-kucuk {
+  padding: 6px 0 2px;
+}
+
+.st-video-satirlar .st-kv {
+  height: 38px;
+  font-size: 30px;
+}
+
+.st-video-satirlar .st-sayac__deger {
+  height: 34px;
+}
+
+.st-video-satirlar button {
+  height: 34px;
+}
+
+.st-video-satirlar .is-onerilen > span:first-child::after {
+  content: " · ÖNERİLDİ";
+  color: var(--go-500);
+}
+
+.st-video-not {
+  padding: 6px 24px 0;
+  font-size: 24px;
+}
+
+.st-video-not.st-kotu {
+  color: var(--stop-300);
+}
+
+.st-video-not.st-uyari {
+  color: var(--gold-300);
+}
+
+.st-secici {
+  position: absolute;
+  z-index: 2;
+  left: 64px;
+  top: 240px;
+  width: 1792px;
+  min-width: 0;
+  padding: 20px 24px;
+  box-sizing: border-box;
+}
+
+.st-secici__bas,
+.st-secici__alt {
+  display: flex;
+  align-items: center;
+  gap: 32px;
+}
+
+.st-secici__liste {
+  columns: 4;
+  column-gap: 24px;
+  margin: 12px 0;
+}
+
+.st-secici__grup {
+  break-inside: avoid;
+}
+
+.st-secici .st-hareket {
+  break-inside: avoid;
+}
+
+.st-secici .st-hareket:focus-visible {
+  outline: 3px solid var(--focus-ring);
+  outline-offset: -3px;
+}
+
+.st-secici__alt {
+  max-width: 360px;
+  background: var(--navy-800);
+}

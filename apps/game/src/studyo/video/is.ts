@@ -1,7 +1,7 @@
 import type { CharPack } from '../../karakter/paket';
 import type { Ask, Built, Preview, Progress, Reply, ShotRequest, VideoInfo } from './ileti';
 
-/** Video işçisinin ana sayfadaki yüzü. `stop` süren ve bekleyen işleri keser: sözleri null ile biter. */
+/** Video işçisinin ana sayfadaki yüzü. `stop` süren işi keser (sözü null ile biter); sıradakiler çalışır. */
 export type VideoJob = {
   open(file: Blob, on: (p: Progress) => void): Promise<VideoInfo | null>;
   process(pack: CharPack, req: ShotRequest, on: (p: Progress) => void): Promise<Preview | null>;

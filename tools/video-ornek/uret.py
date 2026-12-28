@@ -4,6 +4,8 @@ video hattı ölçülebilir. Canva videolarına benzer: ışığı değişen ye�
   python3 uret.py <çıktı klasörü> [--gercek]
     ornek.mp4    duruş, ağır yumruk, duruş, ağır tekme, duruş | kesme | ileri yürüyüş
     hayalet.mp4  duruş ve ağır tekme; sağda yapay zekânın eklediği yarı saydam ikinci figür
+    kisa.mp4     yarı boy: duruş ve ağır tekme (uçtan uca testler; CI'da ekran kartı yok, küçük olmalı)
+    kisa-hayalet.mp4  yarı boy: hayalet.mp4
   --gercek: H.264 kopyaları ve doğru alfa (<ad>.npy) ile olay aralıkları da yazılır (depoya girmez)
 Gerekenler: ffmpeg, numpy, opencv-python-headless, pillow
 """
@@ -100,6 +102,11 @@ def yaz(yol, kareler, *kodek):
         sys.exit('ffmpeg hatası')
 
 
+def kucult(kaynak, hedef, secim):
+    subprocess.run(['ffmpeg', '-y', '-v', 'error', '-i', kaynak, '-vf', f"select='{secim}',setpts=N/{FPS}/TB,scale=672:384", '-r', str(FPS),
+                    '-c:v', 'libvpx-vp9', '-crf', '32', '-b:v', '0', '-g', '48', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', hedef], check=True)
+
+
 def main():
     out, gercek = sys.argv[1], '--gercek' in sys.argv
     os.makedirs(out, exist_ok=True)
@@ -126,6 +133,8 @@ def main():
         print(ad, len(kareler), 'kare', os.path.getsize(f'{out}/{ad}.mp4') // 1024, 'KB')
     if gercek:
         json.dump(olay, open(f'{out}/ornek.json', 'w'))
+    kucult(f'{out}/ornek.mp4', f'{out}/kisa.mp4', 'lt(n,28)+between(n,70,118)')
+    kucult(f'{out}/hayalet.mp4', f'{out}/kisa-hayalet.mp4', '1')
     print(olay)
 
 
