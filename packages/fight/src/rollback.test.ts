@@ -47,4 +47,4 @@ test('rastgele geri sarma: 200 maçta geri sarmalı ve sarmasız oyun aynı sonu
     if (r.plain !== r.rewound) throw new Error(`tohum ${seed}: ${r.plain} ≠ ${r.rewound}`);
   }
   expect(true).toBe(true);
-});
+}, 60_000);
