@@ -13,6 +13,7 @@ import { mostlyMasked } from './kispet';
 import { openVideo, type VideoSource } from './oku';
 import { shelf } from './yerlestir';
 import { type MovePlan, planMove, suggestActive } from './zaman';
+import { floorStains } from './zemin';
 
 /**
  * Video hattı: aç (çözümle, çekimleri bul) → işle (seçilen çekimin kareleri) → kur (sayfalar ve hareketler).
@@ -31,6 +32,8 @@ type Video = {
   floor: number;
   sole: SoleKind;
   ghost: Zone | null;
+  green: number;
+  stains: Uint8Array | null;
   poses: Pose[];
   /** duruştaki boy ve ayak tabanı (video pikseli) */
   stand: number;
@@ -67,7 +70,10 @@ export class VideoLine {
     };
   }
 
-  private tools(v: { src: VideoSource; ghost: Zone | null }): { keyer: Keyer; finisher: Finisher } {
+  private tools(v: { src: VideoSource; ghost: Zone | null; green?: number; stains?: Uint8Array | null }): {
+    keyer: Keyer;
+    finisher: Finisher;
+  } {
     this.gpu ??= new Gpu();
     const { w, h } = v.src;
     if (!this.keyer || !this.finisher || this.keyer.w !== w || this.keyer.h !== h) {
@@ -75,6 +81,8 @@ export class VideoLine {
       this.finisher = new Finisher(this.gpu, w, h);
     }
     this.keyer.setGhost(v.ghost);
+    this.keyer.setStains(v.stains ?? null);
+    if (v.green !== undefined) this.keyer.setGreen(v.green);
     return { keyer: this.keyer, finisher: this.finisher };
   }
 
@@ -99,19 +107,31 @@ export class VideoLine {
     const { keyer } = this.tools({ src, ghost: null });
     const n = Math.min(SAMPLES, src.count);
     const picks = Array.from({ length: n }, (_, i) => Math.floor(((i + 0.5) * src.count) / n));
-    const total = src.count + n;
+    const total = src.count + 2 * n;
     let done = 0;
     const tick = (): void => {
       check();
       progress({ done: ++done, total });
     };
-    // fon, zemin ve hayalet: videodan aralıklı örnekler
+    // fonun yeşili: karanlık videoda "kesin yeşil" eşiği düşer
+    const levels: number[] = [];
+    for await (const { frame } of src.frames(picks.filter((_, i) => i % 5 === 2))) levels.push(keyer.greenLevel(frame));
+    const green = Math.min(...levels);
+    keyer.setGreen(green);
+    // fon ve zemin, sonra (zemin gölgesi karışmasın diye zemin bilinerek) hayalet: aralıklı örnekler
     const bgs: ReturnType<Keyer['background']>[] = [];
-    const small: RawKey[] = [];
     for await (const { frame } of src.frames(picks)) {
       keyer.load(frame);
       bgs.push(keyer.background());
-      small.push(keyer.key(src.h, true));
+      tick();
+    }
+    const floor = floorRow(bgs, src.h);
+    const small: RawKey[] = [];
+    const rgb: Uint8Array[] = [];
+    for await (const { frame } of src.frames(picks)) {
+      keyer.load(frame);
+      small.push(keyer.key(floor, true));
+      rgb.push(keyer.thumb());
       tick();
     }
     const clear = small.map((r) => {
@@ -122,7 +142,6 @@ export class VideoLine {
     clear.sort((a, b) => a - b);
     if ((clear[clear.length >> 1] ?? 0) < 0.3)
       throw new Error('Yeşil fon bulunamadı: video düz yeşil fonda, sabit kamerayla olmalı.');
-    const floor = floorRow(bgs, src.h);
     const ghost = findGhost(small);
     keyer.setGhost(ghost);
     // duruş: ilk yarım saniye tam çözünürlükte (boy ve ayak tabanı buradan)
@@ -137,6 +156,17 @@ export class VideoLine {
     }
     const sole = soleKind(raws.slice(0, 3));
     const stance = raws.map((r) => cut(r, { near: null, sole })).filter((c) => c !== null);
+    const mid = (v: number[]): number => v.sort((a, b) => a - b)[v.length >> 1] ?? 0;
+    // ayak bileği hizasından aşağıda sabit kalan ten dışı lekeler zemindir; ayakkabıda ayırt edilemez, dokunulmaz
+    let stains: Uint8Array | null = null;
+    const ankle = (mid(stance.map((c) => c.sole)) - 0.2 * mid(stance.map((c) => c.h))) / src.h;
+    if (sole === 'ten' && ankle > 0) {
+      stains = floorStains(
+        small.map((raw, i) => ({ raw, rgb: rgb[i] as Uint8Array })),
+        ankle * (small[0]?.h ?? 0),
+      );
+      keyer.setStains(stains);
+    }
     // bütün video: küçük boyda poz
     const poses: Pose[] = [];
     let near: number | null = null;
@@ -152,13 +182,14 @@ export class VideoLine {
       poses.push(poseOf(c, src.w, src.h, k));
       tick();
     }
-    const mid = (v: number[]): number => v.sort((a, b) => a - b)[v.length >> 1] ?? 0;
     const boxes = poses.filter((p) => p !== null);
     return {
       src,
       floor,
       sole,
       ghost,
+      green,
+      stains,
       poses: markRepeats(poses, src.h),
       stand: mid(stance.map((c) => c.h)) || mid(boxes.map((p) => p.box[3] - p.box[1])),
       ground: mid(stance.map((c) => c.sole)) || mid(boxes.map((p) => p.sole)),
@@ -245,7 +276,13 @@ export class VideoLine {
         keyer.load(frame);
         const c = cut(keyer.key(v.floor), { near: v.poses[i]?.cx ?? null, sole: v.sole });
         if (c) {
-          const f = finisher.run(keyer.frame, c, { scale, outline: r.outline, flip: r.flip, videoW: v.src.w });
+          const f = finisher.run(keyer.frame, c, {
+            scale,
+            outline: r.outline,
+            flip: r.flip,
+            green: v.green,
+            videoW: v.src.w,
+          });
           const d: Done = { ...f, tip: tipOf(c, r.flip, v.src.w), touch: c.touch, body: bodyOf(c, r.flip, v.src.w) };
           out.set(i, d);
           this.cache.set(key(i), d);

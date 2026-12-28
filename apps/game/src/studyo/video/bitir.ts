@@ -7,8 +7,11 @@ import { kispetMask } from './kispet';
  * yeşil yansımayı alma, hafif çizgi film tonu, koyu dış hat. Boya maskesi dış hattan önceki görüntüden çıkar.
  */
 
-/** küçültme: alan ortalaması, ön-çarpımlı; yeşil taşma kenarda sert, içeride hafif alınır */
-const FS_SCALE = `uniform sampler2D uSrc, uAlpha; uniform vec2 uSize, uAt, uCut; uniform float uK, uFlip;
+/**
+ * küçültme: alan ortalaması, ön-çarpımlı; yeşil taşma kenarda sert, içeride hafif alınır. Uzuvların arasında kalmış
+ * yeşil cep ve kenardaki fon karışımı dış hattın koyu rengine döner: yeşil leke değil gölge gibi görünür.
+ */
+const FS_SCALE = `uniform sampler2D uSrc, uAlpha; uniform vec2 uSize, uAt, uCut; uniform float uK, uFlip, uGreen; uniform vec3 uLine;
 vec4 texel(vec2 p) {
   vec2 q = p - uAt;
   if (q.x < 0.0 || q.y < 0.0 || q.x >= uCut.x || q.y >= uCut.y) return vec4(0.0);
@@ -18,6 +21,8 @@ vec4 texel(vec2 p) {
   float core = min(min(texelFetch(uAlpha, ivec2(clamp(q + vec2(3, 0), vec2(0), lim)), 0).r, texelFetch(uAlpha, ivec2(clamp(q - vec2(3, 0), vec2(0), lim)), 0).r),
                    min(texelFetch(uAlpha, ivec2(clamp(q + vec2(0, 3), vec2(0), lim)), 0).r, texelFetch(uAlpha, ivec2(clamp(q - vec2(0, 3), vec2(0), lim)), 0).r));
   vec3 c = texture(uSrc, (p + 0.5) / uSize).rgb;
+  float gr = (c.g - max(c.r, c.b)) / (c.g + 0.04);
+  c = mix(c, uLine, ease(0.45 * uGreen, 0.85 * uGreen, gr));
   c.g = min(c.g, max(c.r, c.b) + 0.015 * step(0.99, core));
   return vec4(c * a, a);
 }
@@ -87,6 +92,8 @@ export type FinishOpts = {
   outline: number;
   /** sola bakan video: yatay aynala */
   flip: boolean;
+  /** fonun yeşilliği (`Keyer.greenLevel`) */
+  green: number;
   /** videonun genişliği (aynalamada yer hesabı için) */
   videoW: number;
 };
@@ -127,6 +134,8 @@ export class Finisher {
         uCut: [cut.w, cut.h],
         uK: o.scale,
         uFlip: o.flip ? 1 : 0,
+        uGreen: o.green,
+        uLine: LINE,
         uOrg: [x0, y0],
         uOutW: w,
       },

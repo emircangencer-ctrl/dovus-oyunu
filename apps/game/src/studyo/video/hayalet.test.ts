@@ -26,15 +26,24 @@ describe('hayalet figür', () => {
           : frame([15 + (i % 3), 6, 30 + (i % 3), 46, 255], ghost),
       ),
     );
-    // hayalet 55/84'te başlar; kolu için 0,2 boy pay, sağda kenara kadar
-    expect(z?.[0]).toBeCloseTo(55 / 84 - (0.2 * H) / W, 2);
+    // hayalet 55/84'te başlar; kolu için 0,3 boy pay, sağda kenara kadar
+    expect(z?.[0]).toBeCloseTo(55 / 84 - (0.3 * H) / W, 2);
     expect(z?.[1]).toBe(1);
   });
 
   test('hayalet solda ise bölge sol kenardan başlar', () => {
     const z = findGhost(times(8, () => frame([55, 6, 70, 46, 255], [10, 6, 25, 46, 90])));
     expect(z?.[0]).toBe(0);
-    expect(z?.[1]).toBeCloseTo(25 / 84 + (0.2 * H) / W, 2);
+    expect(z?.[1]).toBeCloseTo(25 / 84 + (0.3 * H) / W, 2);
+  });
+
+  test('hayaletin yalnız üst gövdesi sürekli görünse de bulunur (bacakları kıpırdıyor, kıspeti yeşile karışıyor)', () => {
+    const z = findGhost(
+      times(12, (i) =>
+        frame([15, 6, 30, 46, 255], [55, 6, 68, 18, 200], [54 + (i % 4) * 3, 30, 57 + (i % 4) * 3, 46, 90]),
+      ),
+    );
+    expect(z?.[1]).toBe(1);
   });
 
   test('tek dövüşçü hiç kıpırdamasa da hayalet sayılmaz', () => {
@@ -44,7 +53,7 @@ describe('hayalet figür', () => {
   test('ilk karede hayalet daha geniş olsa da dövüşçü katı olandır', () => {
     const z = findGhost(times(8, () => frame([15, 6, 28, 46, 255], [50, 4, 72, 46, 90])));
     expect(z?.[1]).toBe(1);
-    expect(z?.[0]).toBeGreaterThan(0.4);
+    expect(z?.[0]).toBeGreaterThan(0.35);
   });
 
   test('sahneden geçen leke ve figür boyunda olmayan sabit iz (yer gölgesi) hayalet sayılmaz', () => {
