@@ -132,4 +132,20 @@ describe('Stüdyo oturumu', () => {
     await expect(s.addPages(new Map([['h-1.webp', blob('bir')]]))).rejects.toThrow(/deposu dolu/);
     expect(s.pageUrl('h-1.webp')).toBe('/karakterler/pehlivan/h-1.webp');
   });
+
+  test('yeni karakter: bekle sayfası kaybolsa da kare verisi durur (çizimsiz açılır)', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const store = memoryStore();
+    const blank = { ...pack(), art: null };
+    const drawn = withPage(pack(), 'h-yok.webp');
+    const art = drawn.art as NonNullable<CharPack['art']>;
+    await store.save({
+      ...setAttack(drawn, 2, { startup: 11 }),
+      art: { ...art, files: art.files?.map(() => ['h-yok.webp', null]) },
+    });
+    const s = await openSession('pehlivan', store, async () => blank, memoryPages());
+    expect(s.current.art).toBeNull();
+    expect(s.current.fighter.attacks[2]?.startup).toBe(11);
+    warn.mockRestore();
+  });
 });

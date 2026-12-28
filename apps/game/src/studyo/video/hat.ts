@@ -1,5 +1,5 @@
 import type { Box } from '@dovus/fight';
-import { BODY_H, type CharPack } from '../../karakter/paket';
+import type { CharPack } from '../../karakter/paket';
 import type { MoveRef } from '../model';
 import { floorRow, type Ghost, Keyer } from './anahtar';
 import { type Finished, Finisher } from './bitir';
@@ -210,8 +210,8 @@ export class VideoLine {
     return v;
   }
 
-  private scale(v: Video, p: CharPack): number {
-    return (p.art?.bodyH ?? BODY_H) / Math.max(v.stand, 1);
+  private scale(v: Video, r: ShotRequest): number {
+    return r.bodyH / Math.max(v.stand, 1);
   }
 
   private plan(p: CharPack, r: ShotRequest): MovePlan {
@@ -221,21 +221,20 @@ export class VideoLine {
       shot: { from: r.from, to: r.to, kind: 'hareket' },
       active: r.active,
       fps: v.src.fps,
-      scale: this.scale(v, p),
+      scale: this.scale(v, r),
       sole: v.ground,
     });
   }
 
   /** Planın karelerini işler (önbellektekiler hariç). */
   private async frames(
-    p: CharPack,
     r: ShotRequest,
     plan: MovePlan,
     check: () => void,
     tick: () => void,
   ): Promise<Map<number, Done>> {
     const v = this.video(r.video);
-    const scale = this.scale(v, p);
+    const scale = this.scale(v, r);
     const key = (f: number): string => `${r.video}/${f}/${r.outline}/${r.flip ? 1 : 0}/${scale.toFixed(4)}`;
     const wanted = [...new Set(plan.frames)].sort((a, b) => a - b);
     const out = new Map<number, Done>();
@@ -277,9 +276,9 @@ export class VideoLine {
     const plan = this.plan(p, r);
     const uniq = [...new Set(plan.frames)];
     let done = 0;
-    const map = await this.frames(p, r, plan, check, () => progress({ done: ++done, total: uniq.length }));
+    const map = await this.frames(r, plan, check, () => progress({ done: ++done, total: uniq.length }));
     const v = this.video(r.video);
-    const m = steps(plan, map, this.scale(v, p));
+    const m = steps(plan, map, this.scale(v, r));
     if (!m.order.length) throw new Error('Bu çekimde dövüşçü ayıklanamadı.');
     const images = await Promise.all(
       m.order.map(async (f) => {
@@ -315,8 +314,8 @@ export class VideoLine {
     const tick = (): void => progress({ done: ++done, total });
     for (const [i, r] of reqs.entries()) {
       const plan = plans[i] as MovePlan;
-      const map = await this.frames(p, r, plan, check, tick);
-      const scale = this.scale(this.video(r.video), p);
+      const map = await this.frames(r, plan, check, tick);
+      const scale = this.scale(this.video(r.video), r);
       const m = steps(plan, map, scale);
       if (!m.order.length) throw new Error('Bir çekimde dövüşçü ayıklanamadı.');
       const list = m.order.map((f) => map.get(f) as Done);

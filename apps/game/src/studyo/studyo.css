@@ -92,8 +92,16 @@
   position: absolute;
   left: 64px;
   top: 260px;
+  width: 1792px;
+  height: 748px;
   display: flex;
   gap: 56px;
+  overflow-x: auto;
+  scrollbar-color: var(--navy-600) transparent;
+}
+
+.st-kartlar > * {
+  flex: none;
 }
 
 .st-kart {
@@ -212,8 +220,12 @@
 .st-kart--yeni {
   border: 4px dashed var(--navy-600);
   background: color-mix(in srgb, var(--navy-950) 55%, transparent);
-  padding: 40px;
-  gap: 24px;
+  padding: 32px 40px;
+  gap: 18px;
+}
+
+.st-kart--yeni.is-uzerinde {
+  border-color: var(--ember-500);
 }
 
 .st-kart--yeni .ds-button {
@@ -1267,7 +1279,7 @@ button.st-sekme:hover:not(:disabled, .is-on) {
   color: var(--text-primary);
 }
 
-.st-cekim__hareket span:first-child {
+.st-cekim__hareket > :first-child {
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;

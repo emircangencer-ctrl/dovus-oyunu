@@ -27,6 +27,8 @@ export type StudioCtx = {
   readonly nav: StudioNav;
   readonly store: DraftStore;
   session(id: string): Promise<Session>;
+  /** taslağı ve sayfalarını siler; yeni karakter bütünüyle gider */
+  remove(id: string): Promise<void>;
   display(): Display;
 };
 

@@ -1,5 +1,8 @@
 import './studyo.css';
 import { createDisplay, type Display } from '../gorunum/display';
+import { BUILTIN } from '../karakter/kadro';
+import { newPack } from '../karakter/sablon';
+import { fetchPack } from '../karakter/yukle';
 import { fitToWindow } from '../viewport/fit';
 import { createDene } from './dene';
 import { createEditor } from './duzenleyici';
@@ -64,7 +67,14 @@ export function startStudio(canvas: HTMLCanvasElement, ui: HTMLElement): void {
   const session = (id: string): Promise<Session> => {
     let s = sessions.get(id);
     if (!s) {
-      s = openSession(id, store, undefined, pages);
+      const builtin = (BUILTIN as readonly string[]).includes(id);
+      // yeni karakterin yerleşik hâli boş şablondur; kendisi yalnız taslakta durur
+      const blank = async () => {
+        const d = await store.load(id);
+        if (!d) throw new Error('Bu karakter bu tarayıcıda yok.');
+        return newPack(id, d.name);
+      };
+      s = openSession(id, store, builtin ? fetchPack : blank, pages);
       sessions.set(id, s);
       s.then(
         (o) => opened.push(o),
@@ -80,6 +90,17 @@ export function startStudio(canvas: HTMLCanvasElement, ui: HTMLElement): void {
   window.addEventListener('pagehide', () => {
     for (const o of opened) o.leave();
   });
-  const ctx: StudioCtx = { nav, store, session, display: () => (display ??= createDisplay(canvas, { force2d })) };
+  const remove = async (id: string): Promise<void> => {
+    await (await session(id)).reset();
+    sessions.delete(id);
+    await pages.removeAll(id);
+  };
+  const ctx: StudioCtx = {
+    nav,
+    store,
+    session,
+    remove,
+    display: () => (display ??= createDisplay(canvas, { force2d })),
+  };
   show(createGate(() => nav.karakterler()));
 }

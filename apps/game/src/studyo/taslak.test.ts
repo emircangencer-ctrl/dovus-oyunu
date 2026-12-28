@@ -18,6 +18,14 @@ describe('taslak deposu', () => {
     expect(await s.load('pehlivan')).toBeNull();
   });
 
+  test('kayıtlı karakterlerin listesi', async () => {
+    const s = memoryStore();
+    expect(await s.list()).toEqual([]);
+    await s.save(pack());
+    s.saveNow({ ...pack(), id: 'ayse', fighter: { ...pack().fighter, id: 'ayse' } });
+    expect((await s.list()).sort()).toEqual(['ayse', 'pehlivan']);
+  });
+
   test('anında kayıt (sayfa kapanırken): eşzamanlı yazılır, sonraki yüklemede gelir', async () => {
     const s = memoryStore();
     const p = pack();

@@ -10,6 +10,8 @@ export interface DraftStore {
   /** Eşzamanlı kayıt: sayfa kapanırken (IndexedDB'nin bitmesi beklenemez); sonraki yükleme bunu alır. */
   saveNow(p: CharPack): void;
   remove(id: string): Promise<void>;
+  /** taslağı olan karakterler (yerleşik ve yeni) */
+  list(): Promise<string[]>;
 }
 
 /** Saklanmış JSON'u denetler; geçersizse uyarıp null döner. */
@@ -40,11 +42,15 @@ export function memoryStore(): DraftStore {
     async remove(id) {
       m.delete(id);
     },
+    async list() {
+      return [...m.keys()];
+    },
   };
 }
 
 /** Sayfa kapanırken yazılan taslağın yeri (localStorage eşzamanlıdır). */
-const journalKey = (id: string): string => `studyo:taslak:${id}`;
+const JOURNAL = 'studyo:taslak:';
+const journalKey = (id: string): string => JOURNAL + id;
 
 /** Tarayıcıda IndexedDB: veritabanı `sysko-studyo`, nesne deposu `taslak`, anahtar paket kimliği. */
 export function idbStore(dbName = 'sysko-studyo'): DraftStore {
@@ -106,6 +112,15 @@ export function idbStore(dbName = 'sysko-studyo'): DraftStore {
     async remove(id) {
       dropJournal(id);
       await run('readwrite', (s) => s.delete(id));
+    },
+    async list() {
+      const ids = new Set((await run('readonly', (s) => s.getAllKeys())).map(String));
+      try {
+        for (const k of Object.keys(localStorage)) if (k.startsWith(JOURNAL)) ids.add(k.slice(JOURNAL.length));
+      } catch {
+        /* yok */
+      }
+      return [...ids];
     },
   };
   return store;

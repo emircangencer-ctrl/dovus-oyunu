@@ -1,4 +1,5 @@
 import type { AttackDef, Box } from '@dovus/fight';
+import { BUILTIN } from '../karakter/kadro';
 import { stepAt, stepAttack } from '../karakter/kare';
 import { type CharPack, type PackAnim, pageFiles, TEX_BUDGET, textureBytes } from '../karakter/paket';
 import { createArtCache } from '../karakter/yukle';
@@ -194,7 +195,10 @@ export function createEditor(id: string, ctx: StudioCtx, first?: MoveRef): Studi
   const texChip = el('span', { class: 'st-cip' });
   const saved = el('span', { class: 'st-kayit', 'data-testid': 'kayit' });
   const exportB = button('st-mini', 'DIŞA AKTAR');
-  const resetB = button('st-mini', 'TASLAĞI SİL');
+  /** videodan açılmış yeni karakter: yerleşik hâli yok, silinince bütünüyle gider */
+  const custom = !(BUILTIN as readonly string[]).includes(id);
+  const resetText = custom ? 'KARAKTERİ SİL' : 'TASLAĞI SİL';
+  const resetB = button('st-mini', resetText);
   status.append(vChip, texChip, saved, exportB, resetB);
   const hints = el('div', { class: 'st-ipuclari st-ipuclari--duzen' });
   for (const [k, txt] of [
@@ -575,13 +579,19 @@ export function createEditor(id: string, ctx: StudioCtx, first?: MoveRef): Studi
       setText(resetB, 'EMİN MİSİN? SİL');
       armed = window.setTimeout(() => {
         armed = 0;
-        setText(resetB, 'TASLAĞI SİL');
+        setText(resetB, resetText);
       }, 3000);
       return;
     }
     clearTimeout(armed);
     armed = 0;
-    setText(resetB, 'TASLAĞI SİL');
+    setText(resetB, resetText);
+    if (custom) {
+      void ctx.remove(id).then(() => {
+        if (!stopped) ctx.nav.karakterler();
+      });
+      return;
+    }
     void session?.reset().then(() => {
       if (!stopped) setText(saved, 'Yerleşik paket');
     });

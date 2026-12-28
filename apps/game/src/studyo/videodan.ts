@@ -1,4 +1,4 @@
-import type { CharPack } from '../karakter/paket';
+import { BODY_H, type CharPack } from '../karakter/paket';
 import { el, setText } from '../ui/dom';
 import { type MoveRef, moveList, ownAnim } from './model';
 import type { Session } from './oturum';
@@ -54,6 +54,8 @@ export function createVideoScreen(id: string, ctx: StudioCtx, files: readonly Fi
   let stopped = false;
   let selected = -1;
   let outline = 2;
+  /** yeni karakterin boyu (%); çizimi olan karakterde paketteki boy geçerli */
+  let tall = 100;
   let opening = 0;
   let adding = false;
   let running: Item | null = null;
@@ -165,6 +167,12 @@ export function createVideoScreen(id: string, ctx: StudioCtx, files: readonly Fi
     // karakterin bütün hareketleri aynı hatla çizilsin
     for (const it of items) if (it.ref) touch(it);
   });
+  const tallS = stepper('boy', 'Karakterin boyu (%)', (v) => {
+    const n = Math.max(60, Math.min(v, 115));
+    if (n === tall || adding) return render();
+    tall = n;
+    for (const it of items) if (it.ref) touch(it);
+  });
   flipB.addEventListener('click', () =>
     edit((it) => {
       // aynı videodaki karakter hep aynı yöne bakar
@@ -183,10 +191,12 @@ export function createVideoScreen(id: string, ctx: StudioCtx, files: readonly Fi
     it.mask = !it.mask;
     render();
   });
+  const shadowRow = line('Yer gölgesi', shadowVal);
   const rows = el('div', { class: 'st-video-satirlar' });
   rows.append(
     line('Yeşil fon', greenVal),
-    line('Yer gölgesi', shadowVal),
+    shadowRow,
+    tallS.row,
     fromS.row,
     toS.row,
     hitS.row,
@@ -310,7 +320,10 @@ export function createVideoScreen(id: string, ctx: StudioCtx, files: readonly Fi
     outline,
     flip: it.flip,
     mask: it.mask,
+    bodyH: bodyH(),
   });
+  const bodyH = (): number =>
+    session?.current.art?.bodyH ?? Math.round((BODY_H * (session?.current.art ? 100 : tall)) / 100);
 
   /** ayar değişti: önizleme eskidi, yeniden işlensin */
   function touch(it: Item): void {
@@ -400,7 +413,7 @@ export function createVideoScreen(id: string, ctx: StudioCtx, files: readonly Fi
       const pack = s.current;
       const built = await job.build(pack, list.map(requestOf), report('Sayfalar hazırlanıyor'));
       if (stopped || !built) return;
-      const next = applyMoves(pack, built.moves);
+      const next = applyMoves(pack, built.moves, bodyH());
       // önce sayfalar kalıcı yazılır, sonra paket: yarıda kalırsa taslak eski hâliyle açılır
       void navigator.storage?.persist?.().catch(() => false);
       await s.addPages(built.files);
@@ -573,6 +586,11 @@ export function createVideoScreen(id: string, ctx: StudioCtx, files: readonly Fi
     hitS.set((it.active ?? hitOf(it)) + 1);
     hitS.row.classList.toggle('is-onerilen', it.active === null);
     lineS.set(outline);
+    // boy yalnız ilk eklemede seçilir: sonrakiler aynı boya gelir
+    const fresh = !!session && !session.current.art;
+    tallS.row.hidden = !fresh;
+    shadowRow.hidden = fresh;
+    tallS.set(tall);
     setText(flipB, it.flip ? 'SOLA BAKIYOR · ÇEVRİLDİ' : 'SAĞA BAKIYOR');
     flipB.classList.toggle('is-on', it.flip);
     const p = it.preview;

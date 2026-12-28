@@ -79,7 +79,9 @@ export async function openSession(
   const blobs = await pages.list(id);
   const known = new Set(filesOf(builtin));
   const stored = await store.load(id);
-  const draft = stored ? dropMissing(stored, (f) => known.has(f) || blobs.has(f)) : null;
+  const whole = stored ? dropMissing(stored, (f) => known.has(f) || blobs.has(f)) : null;
+  // yeni karakterde dönülecek yerleşik çizim yok: çizim gitse de kare verisi korunur
+  const draft = whole ?? (stored && !builtin.art ? { ...stored, art: null } : null);
   void pages.keepOnly(id, new Set(draft ? filesOf(draft) : [])).catch(() => {});
   const urls = new Map<string, string>();
   let hist = createHistory(draft ?? builtin);

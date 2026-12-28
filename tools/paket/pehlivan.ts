@@ -4,12 +4,13 @@
  * Çıktı: `apps/game/public/karakterler/pehlivan/pack.json` (dokular aynı klasörde: sayfa_N.webp, maske_N.webp).
  * Çalıştırma: pnpm paket:pehlivan
  *
- * Kararlar (S1 planı): geometri ×1.5 (pehlivan kuklanın 1.5 katı boyda), hızlar ×1.25, yürüyüş hızları yürüme
+ * Kararlar (S1 planı): ölçüler ve hızlar `sablon.ts`'ten (geometri ×1.5, hız ×1.25), yürüyüş hızları yürüme
  * canlandırmasından, zamanlamalar aynı; canlandırması olan saldırıların kutusu vuruş ucundan.
  */
 import { readFileSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import type { CharPack, PackAnim, PackArt } from '../../apps/game/src/karakter/paket';
+import { hdFighter, scaleBox } from '../../apps/game/src/karakter/sablon';
 import { type AttackDef, type Box, type FighterDef, KUKLA } from '../../packages/fight/src/index';
 
 const ROOT = resolve(import.meta.dirname, '../..');
@@ -28,8 +29,6 @@ type Src = {
 
 /** Kuklanın saldırı sıraları (kukla.ts `A`). */
 const A = { LP: 0, LK: 1, HP: 2, HK: 3, ATES: 12 } as const;
-const GEO = 1.5;
-const SPEED = 1.25;
 
 /** WebP başlığından boyut (VP8X, VP8, VP8L). */
 export function webpSize(buf: Buffer): [number, number] {
@@ -43,31 +42,13 @@ export function webpSize(buf: Buffer): [number, number] {
   throw new Error(`tanınmayan WebP: ${kind}`);
 }
 
-const g = (n: number): number => Math.round(n * GEO);
-/** sabit noktalı değeri ölçekler (1/256 katına yuvarlar) */
-const fx = (n: number, k: number): number => Math.round(n * k);
-const box = (b: Box): Box => ({ x: g(b.x), y: g(b.y), w: g(b.w), h: g(b.h) });
-
 /** Vuruş ucundan kutu: uç kutunun ön kenarı, dikeyde ortası; arkası gövdenin içinde kalır. */
 function tipBox(b: Box, tip: [number, number]): Box {
-  const s = box(b);
+  const s = scaleBox(b);
   const tx = Math.round(tip[0] / 2);
   const ty = Math.round(tip[1] / 2);
   const x = Math.max(tx - s.w, 12);
   return { x, y: ty - Math.round(s.h / 2), w: tx - x, h: s.h };
-}
-
-function scaleAttack(a: AttackDef): AttackDef {
-  return {
-    ...a,
-    push: g(a.push),
-    box: a.box ? box(a.box) : null,
-    ...(a.move ? { move: { ...a.move, vx: fx(a.move.vx, SPEED) } } : {}),
-    ...(a.launch ? { launch: { vx: fx(a.launch.vx, GEO), vy: fx(a.launch.vy, GEO) } } : {}),
-    ...(a.projectile
-      ? { projectile: { ...a.projectile, x: g(a.projectile.x), y: g(a.projectile.y), box: box(a.projectile.box) } }
-      : {}),
-  };
 }
 
 /** yürüyüş hızı: bir turda alınan yol / tur süresi (sprite pikseli → taban pikseli → sabit nokta) */
@@ -85,7 +66,7 @@ function main(): void {
   const src = JSON.parse(readFileSync(SRC, 'utf8')) as Src;
   const anim = (name: string): SrcAnim => must(src.anims[name], name);
 
-  const attacks = KUKLA.attacks.map(scaleAttack);
+  const attacks = [...hdFighter('pehlivan', 'PEHLİVAN').attacks];
   const set = (i: number, edit: (a: AttackDef) => AttackDef): void => {
     attacks[i] = edit(must(attacks[i], `saldırı ${i}`));
   };
@@ -102,29 +83,11 @@ function main(): void {
     projectile: { ...must(a.projectile, 'ateş topu'), x: Math.round(ball[0] / 2), y: Math.round(ball[1] / 2) },
   }));
 
-  const k = KUKLA;
   const fighter: FighterDef = {
-    ...k,
-    id: 'pehlivan',
-    name: 'PEHLİVAN',
+    ...hdFighter('pehlivan', 'PEHLİVAN'),
     walkF: walkSpeed(anim('yuru_ileri')),
     walkB: walkSpeed(anim('yuru_geri')),
-    run: fx(k.run, SPEED),
-    backdash: { ...k.backdash, vx: fx(k.backdash.vx, SPEED), decel: fx(k.backdash.decel, SPEED) },
-    jump: {
-      ...k.jump,
-      vy: fx(k.jump.vy, GEO),
-      hopVy: fx(k.jump.hopVy, GEO),
-      gravity: fx(k.jump.gravity, GEO),
-      vxF: fx(k.jump.vxF, SPEED),
-      vxB: fx(k.jump.vxB, SPEED),
-    },
-    standHurt: box(k.standHurt),
-    crouchHurt: box(k.crouchHurt),
-    airHurt: box(k.airHurt),
-    pushHalf: g(k.pushHalf),
     attacks,
-    combos: k.combos.map((c) => ({ ...c, range: g(c.range ?? 70) })),
   };
 
   const r1 = (n: number): number => Math.round(n * 10) / 10;

@@ -154,3 +154,65 @@ test('klavye: ok tuşları çekimi, Enter hareketi seçer, Esc geri döner; yön
   await page.keyboard.press('Escape');
   await expect(page.getByTestId('hareketler')).toBeVisible();
 });
+
+test('yeni karakter: ad ve videoyla açılır, Bekle olmadan eklenmez, dövüşür, iki tıkla silinir', async ({ page }) => {
+  test.setTimeout(240_000);
+  await page.goto('/studyo');
+  await page.getByLabel('Yönetici anahtarı').fill(KEY);
+  await page.getByRole('button', { name: 'GİR' }).click();
+  await page.getByLabel('Yeni karakterin adı').fill('Ayşe');
+  await page.getByLabel('Yeni karakterin videoları').setInputFiles(ornek('kisa.mp4'));
+  await expect(page.getByRole('heading', { name: 'AYŞE' })).toBeVisible();
+  await expect(page.getByTestId('cekim-2')).toBeVisible({ timeout: 90_000 });
+  // boy yalnız ilk eklemede seçilir
+  await page.getByTestId('kv-boy').getByRole('textbox').fill('80');
+  await page.getByTestId('kv-boy').getByRole('textbox').press('Enter');
+  await pick(page, 1, 'BOŞ BIRAK');
+  await pick(page, 2, 'Ağır Tekme');
+  await expect(page.getByTestId('neden')).toHaveText('Yeni karakterin önce Bekle hareketi olmalı.');
+  await expect(add(page)).toBeDisabled();
+  await pick(page, 1, 'Bekle');
+  await expect(add(page)).toBeEnabled({ timeout: 90_000 });
+  await add(page).click();
+  await expect(page.getByTestId('hareketler')).toContainText('2 hazır', { timeout: 60_000 });
+
+  // kart: kendi çizimiyle; yenilenince de durur
+  await page.getByRole('button', { name: '‹ KARAKTERLER' }).click();
+  const card = page.getByTestId('kart-ayse');
+  await expect(card).toContainText('YENİ · BU TARAYICIDA');
+  await page.reload();
+  await expect(card.getByRole('img', { name: 'AYŞE bekleme duruşu' })).toBeVisible();
+  await expect(card).toContainText('2 / 36 hazır');
+  await card.getByRole('button', { name: 'DENE' }).click();
+  await expect
+    .poll(
+      () =>
+        page.evaluate(
+          () =>
+            (window as unknown as { __dovus?: () => { kadro: string[]; gorsel: string[] } }).__dovus?.().kadro[0] ?? '',
+        ),
+      { timeout: 30_000 },
+    )
+    .toBe('ayse');
+  await page.getByRole('button', { name: "STÜDYO'YA DÖN" }).click();
+
+  // sonraki eklemede boy sorulmaz (ilkine uyar); silme iki tık
+  await card.getByRole('button', { name: 'DÜZENLE' }).click();
+  await page.getByRole('button', { name: 'KARAKTERİ SİL' }).click();
+  await page.getByRole('button', { name: 'EMİN MİSİN? SİL' }).click();
+  await expect(page.getByTestId('kart-pehlivan')).toBeVisible();
+  await expect(card).toHaveCount(0);
+  await page.reload();
+  await expect(page.getByTestId('kart-kukla')).toBeVisible();
+  await expect(card).toHaveCount(0);
+});
+
+test('kuklayı kopyala: çizimsiz yeni karakter kutuyla açılır ve düzenlenir', async ({ page }) => {
+  await page.goto('/studyo');
+  await page.getByLabel('Yönetici anahtarı').fill(KEY);
+  await page.getByRole('button', { name: 'GİR' }).click();
+  await page.getByRole('button', { name: 'KOPYALA → YENİ' }).click();
+  await expect(page.getByRole('heading', { name: 'YENİ KARAKTER', exact: true })).toBeVisible();
+  await expect(page.getByTestId('hareketler')).toContainText('0 hazır');
+  await expect(page.getByTestId('yer-tutucu')).toContainText('«kutu»');
+});

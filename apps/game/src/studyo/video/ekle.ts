@@ -77,9 +77,10 @@ function freeName(art: PackArt, ref: MoveRef): string {
   return name;
 }
 
-export function applyMoves(p: CharPack, moves: readonly NewMove[]): CharPack {
+/** `bodyH`: çizimsiz pakette karakterin boyu (sonraki eklemeler ona uyar). */
+export function applyMoves(p: CharPack, moves: readonly NewMove[], bodyH = BODY_H): CharPack {
   if (!moves.length) return p;
-  let art = p.art ?? emptyArt(p);
+  let art = p.art ?? { ...emptyArt(p), bodyH };
   let fighter = p.fighter;
   for (const m of moves) {
     const first = !ownAnim({ ...p, art }, m.ref);

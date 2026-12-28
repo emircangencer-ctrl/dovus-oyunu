@@ -1,11 +1,12 @@
 import { BUILTIN } from '../karakter/kadro';
 import { type CharPack, KUKLA_PACK, TEX_BUDGET, textureBytes } from '../karakter/paket';
+import { newPack, packId } from '../karakter/sablon';
 import type { PageSource } from '../karakter/yukle';
 import { el, setText } from '../ui/dom';
 import { createValidator } from './dogrula';
 import { frameThumb } from './kirp';
 import { moveList } from './model';
-import { chip, type StudioCtx, type StudioScreen, soonButton, studioStage } from './sahne';
+import { chip, type StudioCtx, type StudioScreen, studioStage } from './sahne';
 
 const MB = 1024 * 1024;
 
@@ -57,9 +58,8 @@ export function createCharacters(ctx: StudioCtx): StudioScreen {
     return row('Kombolar', value);
   };
 
-  for (const id of BUILTIN) {
+  const packCard = (id: string, custom: boolean): HTMLElement => {
     const card = el('section', { class: 'ds-panel st-kart', 'data-testid': `kart-${id}`, 'aria-label': id });
-    cards.append(card);
     void (async () => {
       const s = await ctx.session(id);
       if (stopped) return;
@@ -67,8 +67,12 @@ export function createCharacters(ctx: StudioCtx): StudioScreen {
       const draft = p !== s.builtin;
       const view = el('div', { class: 'st-kart__gorsel chk' });
       const img = framePreview(p, s.pageUrl, 310);
-      if (img) view.append(img);
-      view.append(chip(draft ? 'TASLAK' : `OYUNDA · SÜRÜM ${p.version}`, draft ? 'warn' : 'ok'));
+      view.append(img ?? el('div', { class: 'st-kukla' }));
+      view.append(
+        custom
+          ? chip('YENİ · BU TARAYICIDA', 'warn')
+          : chip(draft ? 'TASLAK' : `OYUNDA · SÜRÜM ${p.version}`, draft ? 'warn' : 'ok'),
+      );
       const list = moveList(p);
       const ready = list.filter((m) => m.status === 'hazir').length;
       const bar = el('div', { class: 'st-bar' });
@@ -102,7 +106,19 @@ export function createCharacters(ctx: StudioCtx): StudioScreen {
     })().catch((err: unknown) => {
       card.append(el('p', { class: 'st-kotu', role: 'alert' }, `Paket açılamadı: ${String(err)}`));
     });
-  }
+    return card;
+  };
+  for (const id of BUILTIN) cards.append(packCard(id, false));
+
+  /** Yeni karakter: kuklanın kare verisiyle taslak açılır; videolar verildiyse doğrudan okunur. */
+  const create = async (files: readonly File[]): Promise<void> => {
+    const name = nameIn.value.trim().toLocaleUpperCase('tr') || 'YENİ KARAKTER';
+    const id = packId(name, [...BUILTIN, KUKLA_PACK.id, ...(await ctx.store.list())]);
+    await ctx.store.save(newPack(id, name));
+    if (stopped) return;
+    if (files.length) ctx.nav.videodan(id, files);
+    else ctx.nav.duzenle(id);
+  };
 
   // kukla: dokusuz, kutu çizimli; yeni karaktere taban olur
   const kukla = el('section', { class: 'ds-panel st-kart', 'data-testid': 'kart-kukla', 'aria-label': 'kukla' });
@@ -110,7 +126,10 @@ export function createCharacters(ctx: StudioCtx): StudioScreen {
   kView.append(el('div', { class: 'st-kukla' }), chip('YERLEŞİK · KUTU ÇİZİM'));
   const kInfo = el('div', { class: 'st-kart__bilgi' });
   const kActions = el('div', { class: 'st-kart__eylem' });
-  kActions.append(soonButton('KOPYALA → YENİ'));
+  const copyB = el('button', { class: 'ds-button ds-button--secondary', type: 'button' });
+  copyB.append(el('span', {}, 'KOPYALA → YENİ'));
+  copyB.addEventListener('click', () => void create([]));
+  kActions.append(copyB);
   kInfo.append(
     el('span', { class: 'ds-plate st-ad st-ad--p2' }, KUKLA_PACK.name),
     row('Kare verisi', `tam · ${KUKLA_PACK.fighter.attacks.length} saldırı`),
@@ -122,11 +141,11 @@ export function createCharacters(ctx: StudioCtx): StudioScreen {
   kukla.append(kView, kInfo);
   cards.append(kukla);
 
-  // yeni karakter (S3: videodan)
+  // yeni karakter: ad ve videolar
   const fresh = el('section', { class: 'st-kart st-kart--yeni', 'aria-label': 'Yeni karakter' });
   const steps = el('ol', { class: 'st-adimlar' });
   for (const s of [
-    'Videoları ekle',
+    'Adını yaz, videoları ekle',
     'Çekimleri hareketlere dağıt',
     'Kareleri ve kutuları ayarla',
     'Dene, sonra yayınla',
@@ -141,9 +160,55 @@ export function createCharacters(ctx: StudioCtx): StudioScreen {
       'Canva videolarını buraya sürükle ya da kuklanın kare verisinden başla.',
     ),
     steps,
-    soonButton('VİDEO SEÇ', false),
   );
+  const nameIn = el('input', {
+    class: 'st-girdi',
+    type: 'text',
+    maxlength: '14',
+    placeholder: 'Adı',
+    'aria-label': 'Yeni karakterin adı',
+    spellcheck: 'false',
+  });
+  nameIn.addEventListener('keydown', (e) => e.stopPropagation());
+  const fileIn = el('input', {
+    type: 'file',
+    accept: 'video/*',
+    multiple: '',
+    class: 'st-gizli',
+    'aria-label': 'Yeni karakterin videoları',
+  });
+  fileIn.addEventListener('change', () => {
+    const files = [...(fileIn.files ?? [])];
+    if (files.length) void create(files);
+  });
+  const pickB = el('button', { class: 'ds-button', type: 'button' });
+  pickB.append(el('span', {}, 'VİDEO SEÇ'));
+  pickB.addEventListener('click', () => fileIn.click());
+  fresh.append(nameIn, fileIn, pickB);
   cards.append(fresh);
+  // bu tarayıcıda açılmış yeni karakterler, yerleşiklerden sonra
+  void ctx.store.list().then((ids) => {
+    if (stopped) return;
+    for (const id of ids) if (!(BUILTIN as readonly string[]).includes(id)) kukla.before(packCard(id, true));
+  });
+  const isFiles = (e: DragEvent): boolean => [...(e.dataTransfer?.types ?? [])].includes('Files');
+  const onOver = (e: DragEvent): void => {
+    if (!isFiles(e)) return;
+    e.preventDefault();
+    fresh.classList.add('is-uzerinde');
+  };
+  const onLeave = (e: DragEvent): void => {
+    if (!e.relatedTarget) fresh.classList.remove('is-uzerinde');
+  };
+  const onDrop = (e: DragEvent): void => {
+    if (!isFiles(e)) return;
+    e.preventDefault();
+    const files = [...(e.dataTransfer?.files ?? [])];
+    if (files.length) void create(files);
+  };
+  window.addEventListener('dragover', onOver);
+  window.addEventListener('dragleave', onLeave);
+  window.addEventListener('drop', onDrop);
 
   const hints = el('div', { class: 'alt-serit st-ipuclari' });
   const hint = (k: string, t: string): HTMLElement => {
@@ -164,6 +229,9 @@ export function createCharacters(ctx: StudioCtx): StudioScreen {
       stopped = true;
       validator.stop();
       window.removeEventListener('keydown', onKey);
+      window.removeEventListener('dragover', onOver);
+      window.removeEventListener('dragleave', onLeave);
+      window.removeEventListener('drop', onDrop);
     },
   };
 }

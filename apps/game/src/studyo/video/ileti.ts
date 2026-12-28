@@ -35,6 +35,8 @@ export type ShotRequest = {
   flip: boolean;
   /** kıspet boya maskesi */
   mask: boolean;
+  /** ayakta duruş boyu (sprite pikseli); karakterin bütün hareketlerinde aynı */
+  bodyH: number;
 };
 
 export type Preview = {
