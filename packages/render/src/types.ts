@@ -71,6 +71,14 @@ export interface SpriteRenderer {
   /** Kareyi bitir (bekleyen çizimleri gönder, ölçümü kapat). */
   end(): void;
   texture(src: TexImageSource, opts?: TextureOpts): Tex;
+  /** dokular ekran kartında sıkıştırılıyor mu (BC7/BC4; gerçek ekran kartı ve uzantılar gerekir) */
+  readonly compressed: boolean;
+  /**
+   * Büyük sayfaları sıkıştırarak yükler (renk 4, maske 8 kat küçülür); desteklenmiyorsa `texture` gibi.
+   * Kaynağı devralır: işi bitince ImageBitmap'i kapatır. Dönen boyut yukarı yuvarlanmış olabilir, kaynak koordinatları
+   * değişmez. İşler sırayla yapılır, ana iş parçacığı beklemez.
+   */
+  compress(src: TexImageSource, opts?: TextureOpts): Promise<Tex>;
   /** Dokuyu bırak (ekran değişince). */
   release(t: Tex): void;
   quad(

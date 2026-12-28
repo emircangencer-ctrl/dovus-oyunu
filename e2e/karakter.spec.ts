@@ -101,3 +101,30 @@ test('paket yüklenemezse oyun kuklayla açılır', async ({ page }) => {
   expect(o.gorsel).toEqual(['kutu', 'kutu']);
   await expect(page.getByTestId('koltuk-p2')).toHaveText('KUKLA');
 });
+
+type Sinav = { sikisik: boolean; renk: number; boyali: number; opak: number; bayt: number; ham: number };
+
+test('dokular ekran kartında sıkışık durur: görüntü aslından ayırt edilmez, bellek en az üçte birine iner', async ({
+  page,
+  browserName,
+}) => {
+  test.skip(browserName !== 'chromium', "CI Firefox'unda WebGL2 yok (yedek çizici sıkıştırmaz)");
+  test.setTimeout(120_000);
+  await page.goto('/?kadro=kukla');
+  await expect
+    .poll(() => page.evaluate(() => typeof (window as unknown as { __dokuSinav?: unknown }).__dokuSinav))
+    .toBe('function');
+  const s = await page.evaluate(() =>
+    (window as unknown as { __dokuSinav: (b: string, i: number) => Promise<Sinav> }).__dokuSinav(
+      '/karakterler/pehlivan/',
+      2,
+    ),
+  );
+  expect(s.sikisik).toBe(true);
+  // PSNR (dB): 40 ve üstü gözle ayırt edilmez
+  expect(s.renk).toBeGreaterThan(40);
+  expect(s.boyali).toBeGreaterThan(36);
+  // aslı tam opak pikseller opak kalır: gövdeden sahne görünmez (dış hattın kenar bloklarında küçük pay)
+  expect(s.opak).toBeGreaterThan(210);
+  expect(s.bayt * 3).toBeLessThan(s.ham);
+});

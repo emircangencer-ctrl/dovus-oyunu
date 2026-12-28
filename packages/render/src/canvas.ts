@@ -56,6 +56,12 @@ export class CanvasRenderer implements SpriteRenderer {
     return out;
   }
 
+  readonly compressed = false;
+  /** Yedekte sıkıştırma yok; kaynak görüntü çizim için saklanır (kapatılmaz). */
+  async compress(src: TexImageSource, opts: TextureOpts = {}): Promise<Tex> {
+    return this.texture(src, opts);
+  }
+
   release(_t: Tex): void {}
 
   begin(w: number, h: number): void {

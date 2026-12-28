@@ -3,6 +3,7 @@
  * gölgelendiricide boyanır; ön-çarpımlı alfa; normal ve toplamsal karışım. Karede bellek ayırmaz.
  */
 
+import { BlockEncoder } from './bc';
 import { GpuTimer } from './timer';
 import type { QuadOpts, RenderStats, Rgb, SpriteOpts, SpriteRenderer, Target, Tex, TextureOpts } from './types';
 
@@ -70,6 +71,8 @@ export interface GlOptions {
    * gösterebiliyor (dövüşte karakter, seyirci, balon "kaybolup geliyordu"). Açmak yalnız ölçüm/deneme içindir.
    */
   readonly lowLatency?: boolean;
+  /** Yazılımla çizen cihazda da sıkıştır (yalnız ölçüm; orada kazanç yok, yükleme uzar). */
+  readonly forceCompress?: boolean;
 }
 
 export class GlRenderer implements SpriteRenderer {
@@ -81,6 +84,13 @@ export class GlRenderer implements SpriteRenderer {
   private readonly timer: GpuTimer | null;
   private readonly white: GlTex;
   private readonly px = new Uint8Array(4);
+  private readonly program: WebGLProgram;
+  private readonly vao: WebGLVertexArrayObject | null;
+  private readonly encoder: BlockEncoder | null;
+  /** sıkıştırma işleri sırayla (aynı anda tek ham sayfa bellekte) */
+  private jobs: Promise<unknown> = Promise.resolve();
+  private view: [number, number] = [1, 1];
+  private bound: WebGLFramebuffer | null = null;
   private n = 0;
   private curTex: GlTex | null = null;
   private curMask: GlTex | null = null;
@@ -126,12 +136,14 @@ export class GlRenderer implements SpriteRenderer {
     gl.linkProgram(p);
     if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p) ?? 'bağlama');
     gl.useProgram(p);
+    this.program = p;
     this.uRes = gl.getUniformLocation(p, 'uRes');
     this.uUseMask = gl.getUniformLocation(p, 'uUseMask');
     gl.uniform1i(gl.getUniformLocation(p, 'uTex'), 0);
     gl.uniform1i(gl.getUniformLocation(p, 'uMask'), 1);
 
-    gl.bindVertexArray(gl.createVertexArray());
+    this.vao = gl.createVertexArray();
+    gl.bindVertexArray(this.vao);
     const vbo = gl.createBuffer();
     if (!vbo) throw new Error('tampon yok');
     gl.bindBuffer(gl.ARRAY_BUFFER, vbo);
@@ -165,7 +177,11 @@ export class GlRenderer implements SpriteRenderer {
     const info = gl.getExtension('WEBGL_debug_renderer_info');
     this.gpuName = String(info ? gl.getParameter(info.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER));
     this.software = /swiftshader|llvmpipe|softpipe|software|basic render/i.test(this.gpuName);
+    this.encoder = this.software && !opts.forceCompress ? null : BlockEncoder.create(gl);
+    this.compressed = this.encoder !== null;
   }
+
+  readonly compressed: boolean;
 
   /** ekran kartının adı (sürücünün bildirdiği) */
   readonly gpuName: string;
@@ -200,6 +216,41 @@ export class GlRenderer implements SpriteRenderer {
     return out;
   }
 
+  compress(src: TexImageSource, opts: TextureOpts = {}): Promise<Tex> {
+    const job = this.jobs.then(() => this.compressNow(src, opts));
+    this.jobs = job.catch(() => {});
+    return job;
+  }
+
+  private async compressNow(src: TexImageSource, opts: TextureOpts): Promise<Tex> {
+    const raw = this.texture(src, opts) as GlTex;
+    if ('close' in src) src.close();
+    if (!this.encoder || !(await this.encoder.ready())) return raw;
+    try {
+      const p = await this.encoder.encode(raw.tex, raw.w, raw.h, Boolean(opts.red), (work) => this.outside(work));
+      const out: GlTex = { tex: p.tex, w: p.w, h: p.h, flipY: false };
+      return out;
+    } finally {
+      this.release(raw);
+    }
+  }
+
+  /** Toplu çizimin dışında ekran kartı işi: bekleyen dörtgenler gönderilir, sonra çizim durumu geri kurulur. */
+  private outside(work: () => void): void {
+    this.flush();
+    const gl = this.gl;
+    try {
+      work();
+    } finally {
+      gl.bindFramebuffer(gl.FRAMEBUFFER, this.bound);
+      gl.viewport(0, 0, this.view[0], this.view[1]);
+      gl.enable(gl.BLEND);
+      gl.useProgram(this.program);
+      gl.bindVertexArray(this.vao);
+      this.curTex = null;
+    }
+  }
+
   release(t: Tex): void {
     const g = t as GlTex;
     if (g === this.white) return;
@@ -214,6 +265,7 @@ export class GlRenderer implements SpriteRenderer {
     const ms = this.timer?.poll();
     if (ms !== undefined && ms !== null) this.s.gpuMs = ms;
     this.timer?.begin();
+    this.bound = null;
     gl.bindFramebuffer(gl.FRAMEBUFFER, null);
     this.setRes(w, h, gl.drawingBufferWidth, gl.drawingBufferHeight);
     gl.clearColor(0, 0, 0, 1);
@@ -232,6 +284,8 @@ export class GlRenderer implements SpriteRenderer {
     this.flush();
     this.resW = w;
     this.resH = h;
+    this.view[0] = vw;
+    this.view[1] = vh;
     this.gl.viewport(0, 0, vw, vh);
     this.gl.uniform2f(this.uRes, w, h);
   }
@@ -423,7 +477,8 @@ export class GlRenderer implements SpriteRenderer {
   bindTarget(target: Target | null, w: number, h: number, clear: boolean): void {
     this.flush();
     const gl = this.gl;
-    gl.bindFramebuffer(gl.FRAMEBUFFER, target ? (target as GlTarget).fb : null);
+    this.bound = target ? (target as GlTarget).fb : null;
+    gl.bindFramebuffer(gl.FRAMEBUFFER, this.bound);
     if (target) this.setRes(w, h, target.size, target.size);
     else this.setRes(w, h, gl.drawingBufferWidth, gl.drawingBufferHeight);
     if (clear) {

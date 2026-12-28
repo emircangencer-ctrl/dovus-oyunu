@@ -2,7 +2,7 @@ import './ui/kit.css';
 import './style.css';
 import { createFightScreen } from './dovus/screen';
 import { createDisplay } from './gorunum/display';
-import { installBench } from './gorunum/olcum';
+import { installBench, installTexCheck } from './gorunum/olcum';
 import { preloadRoster } from './karakter/kadro';
 import { createMenuScreen } from './menu/start';
 import { kapadokya } from './sahne/kaynak';
@@ -31,6 +31,7 @@ if (path === '/hiz-testi') {
   // karakter paketleri de: kare verisi kadroya, dokular ekran kartına
   preloadRoster(display.renderer, location.search);
   installBench(display.renderer);
+  installTexCheck();
   const app = createApp(display, ui, (route, ctx) =>
     route.name === 'menu' ? createMenuScreen(ctx, route.at) : createFightScreen(ctx, route.name),
   );
