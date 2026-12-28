@@ -121,3 +121,22 @@ normal; karakterin özel hareketleri. İsteğe bağlı: giriş, zafer, süper (1
 Claude'un kararları: Stüdyo oyunun içinde; işleme tarayıcıda/GPU'da; KV + yönetici anahtarı; hareket şablonu; bütçe
 değerleri. Uygulayıcıya: dosya düzeni, gölgelendirici ayrıntıları, düzenleyici yerleşimi (Claude Design'da tasarlanıp
 Emir'e gösterilir — arayüz kuralı).
+
+## 7. S3 kesin kararları (2026-12-28, Emir onayı: "S3'e başla")
+
+- **Kapsam:** ekran 22 (Videodan ekle); Pehlivan'a hareket ekleme/değiştirme; "Yeni karakter" kartı; bütçe. 3D denemesi
+  S5'in başına bırakıldı (3D çıktı da yeşil fonlu video olarak aynı ekrandan geçebilir). Yayınlama S4'te: S3'te eklenenler
+  taslaktır, Emir'in tarayıcısında durur.
+- **Doku sıkıştırma (4.7'yi değiştirir):** KTX2/Basis yerine WebP dosya + yüklemede ekran kartında BC7 (renk) ve yarı
+  çözünürlükte BC4 (maske). Neden: dosya ~4 kat küçük kalır, eski paketler de kazanır, 1–2 MB'lık çözücü/kodlayıcı WASM
+  gerekmez. BC7 masaüstü tarayıcıların hepsinde var (hedef: bilgisayar); yoksa bugünkü sıkıştırmasız yol. Bütçe hesabı
+  sıkıştırılmış boyuttur: piksel başına 1 + 0,125 bayt.
+- **Sayfalar hareket başına:** içe aktarılan her hareket kendi sayfasını (gerekirse sayfalarını) üretir; dosya adı içeriğin
+  özetidir. Hareket değişince eski sayfası pakete yük olmaz; eskileri yeniden kodlamak (kalite kaybı) gerekmez.
+- **Çekim:** kesme noktası ya da duruşa dönüş. Başlangıç, bitiş, vuruş karesi ve yön elle değiştirilebilir.
+- **Zamanlama oyundan gelir:** saldırıda kare verisi (başlangıç/vuruş/toparlanma), yürüyüşte dövüşçünün hızı değişmez;
+  video karesi ona uydurulur. Oyun dengesi video yüzünden kaymaz.
+- **Kutular:** vuruş kutusu her yeni saldırı çiziminde uçtan önerilir; vurulma kutusu yalnız o duruşun çizimi ilk kez
+  geliyorsa silüetten önerilir (ayarlanmış değer ezilmez). Hepsi tek geri alma adımı.
+- **Hayalet figür:** yapay zekânın eklediği sabit, yarı saydam ikinci figür kendiliğinden fon sayılır.
+- **Tarayıcı:** WebCodecs + WebGL2 gerekir; yoksa ekran nedenini söyler, Stüdyo'nun geri kalanı çalışır.
