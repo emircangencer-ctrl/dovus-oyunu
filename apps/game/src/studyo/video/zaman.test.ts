@@ -139,7 +139,7 @@ describe('hareket planı', () => {
     const dist = (v * 24 * 0.7 * 0.5) / (pack.fighter.walkF / 256);
     expect(m.loop).toBe(0);
     expect(Math.abs(sum(m.ticks) - dist)).toBeLessThanOrEqual(1);
-    m.frames.forEach((f, i) => expect(m.anchors[i]?.[0]).toBeCloseTo(200 + v * f, 0));
+    for (const [i, f] of m.frames.entries()) expect(m.anchors[i]?.[0]).toBeCloseTo(200 + v * f, 0);
     expect(first).toBeGreaterThanOrEqual(0);
   });
 
@@ -186,7 +186,8 @@ describe('hareket planı', () => {
     expect(m.frames[0]).toBeGreaterThanOrEqual(10);
     expect(m.frames.at(-1)).toBeLessThanOrEqual(30);
     // bağlantı noktası figürle birlikte yükselir: çizimde ayak hep aynı yerde
-    m.frames.forEach((f, i) => expect(Math.abs((m.anchors[i]?.[1] as number) - (740 - up(f)))).toBeLessThan(12));
+    for (const [i, f] of m.frames.entries())
+      expect(Math.abs((m.anchors[i]?.[1] as number) - (740 - up(f)))).toBeLessThan(12);
     const air = Math.abs((2 * pack.fighter.jump.vy) / pack.fighter.jump.gravity);
     expect(Math.abs(sum(m.ticks) - air)).toBeLessThanOrEqual(1);
   });

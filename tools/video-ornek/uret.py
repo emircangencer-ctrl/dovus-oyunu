@@ -4,7 +4,7 @@ video hattı ölçülebilir. Canva videolarına benzer: ışığı değişen ye�
   python3 uret.py <çıktı klasörü> [--gercek]
     ornek.mp4    duruş, ağır yumruk, duruş, ağır tekme, duruş | kesme | ileri yürüyüş
     hayalet.mp4  duruş ve ağır tekme; sağda yapay zekânın eklediği yarı saydam ikinci figür
-  --gercek: H.264 kopyaları ve doğru alfa (<ad>.npy, 336x192x kare) da yazılır (depoya girmez)
+  --gercek: H.264 kopyaları ve doğru alfa (<ad>.npy) ile olay aralıkları da yazılır (depoya girmez)
 Gerekenler: ffmpeg, numpy, opencv-python-headless, pillow
 """
 import json
@@ -124,7 +124,8 @@ def main():
             yaz(f'{out}/{ad}_h264.mp4', kareler, '-c:v', 'libx264', '-crf', '17', '-preset', 'fast', '-bf', '2')
             np.save(f'{out}/{ad}.npy', np.stack(alfa))
         print(ad, len(kareler), 'kare', os.path.getsize(f'{out}/{ad}.mp4') // 1024, 'KB')
-    json.dump(olay, open(f'{out}/ornek.json', 'w'))
+    if gercek:
+        json.dump(olay, open(f'{out}/ornek.json', 'w'))
     print(olay)
 
 
