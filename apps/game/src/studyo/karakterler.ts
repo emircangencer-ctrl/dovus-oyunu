@@ -1,6 +1,6 @@
 import { BUILTIN } from '../karakter/kadro';
 import { type CharPack, KUKLA_PACK, TEX_BUDGET, textureBytes } from '../karakter/paket';
-import { fetchPack } from '../karakter/yukle';
+import type { PageSource } from '../karakter/yukle';
 import { el, setText } from '../ui/dom';
 import { createValidator } from './dogrula';
 import { frameThumb } from './kirp';
@@ -10,11 +10,11 @@ import { chip, type StudioCtx, type StudioScreen, soonButton, studioStage } from
 const MB = 1024 * 1024;
 
 /** Paketin bekleme karesi (CSS kırpma). */
-export function framePreview(p: CharPack, base: string, height: number): HTMLElement | null {
+export function framePreview(p: CharPack, src: PageSource, height: number): HTMLElement | null {
   const art = p.art;
   const name = art?.states.bekle;
   const step = name ? art?.anims[name]?.steps[0] : undefined;
-  return art && step ? frameThumb(art, base, step.f, height, `${p.name} bekleme duruşu`) : null;
+  return art && step ? frameThumb(art, src, step.f, height, `${p.name} bekleme duruşu`) : null;
 }
 
 function row(label: string, value: HTMLElement | string): HTMLElement {
@@ -58,16 +58,15 @@ export function createCharacters(ctx: StudioCtx): StudioScreen {
   };
 
   for (const id of BUILTIN) {
-    const base = `/karakterler/${id}/`;
     const card = el('section', { class: 'ds-panel st-kart', 'data-testid': `kart-${id}`, 'aria-label': id });
     cards.append(card);
     void (async () => {
-      const builtin = await fetchPack(base);
-      const draft = await ctx.store.load(id);
+      const s = await ctx.session(id);
       if (stopped) return;
-      const p = draft ?? builtin;
+      const p = s.current;
+      const draft = p !== s.builtin;
       const view = el('div', { class: 'st-kart__gorsel chk' });
-      const img = framePreview(p, base, 310);
+      const img = framePreview(p, s.pageUrl, 310);
       if (img) view.append(img);
       view.append(chip(draft ? 'TASLAK' : `OYUNDA · SÜRÜM ${p.version}`, draft ? 'warn' : 'ok'));
       const list = moveList(p);

@@ -8,6 +8,7 @@ import { createCharacters } from './karakterler';
 import { createCommands } from './komutlar';
 import { openSession, type Session } from './oturum';
 import type { StudioCtx, StudioNav, StudioScreen } from './sahne';
+import { idbPages } from './sayfalar';
 import { idbStore } from './taslak';
 
 /**
@@ -52,12 +53,13 @@ export function startStudio(canvas: HTMLCanvasElement, ui: HTMLElement): void {
   let display: Display | null = null;
   const force2d = new URLSearchParams(location.search).get('cizim') === '2d';
   const store = idbStore();
+  const pages = idbPages();
   const sessions = new Map<string, Promise<Session>>();
   const opened: Session[] = [];
   const session = (id: string): Promise<Session> => {
     let s = sessions.get(id);
     if (!s) {
-      s = openSession(id, store);
+      s = openSession(id, store, undefined, pages);
       sessions.set(id, s);
       s.then(
         (o) => opened.push(o),

@@ -24,10 +24,10 @@ describe('pehlivan paketi', () => {
       expect(missing).not.toContain(s);
   });
 
-  test('sıkıştırmasız dokular bütçeyi aşar: uyarı verir (S3 sıkıştırana dek)', () => {
+  test('dokular ekran kartında bütçenin altında: uyarı yok', () => {
     if (!pack?.art) throw new Error('çizim yok');
-    expect(textureBytes(pack.art)).toBeGreaterThan(TEX_BUDGET);
-    expect(r.warnings.some((w) => /doku belleği/.test(w))).toBe(true);
+    expect(textureBytes(pack.art)).toBeLessThan(TEX_BUDGET / 3);
+    expect(r.warnings).toEqual([]);
   });
 
   test('kombo listesindeki her kombo gerçek: oturur ve kaçılamaz', () => {

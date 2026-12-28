@@ -1,6 +1,7 @@
-import type { CharPack } from '../karakter/paket';
+import { type CharPack, checkPack, pageFiles, pruneArt } from '../karakter/paket';
 import { fetchPack } from '../karakter/yukle';
 import { createHistory, type History } from './model';
+import { memoryPages, type PageStore } from './sayfalar';
 import type { DraftStore } from './taslak';
 
 /**
@@ -19,6 +20,10 @@ export type Session = {
   /** yazılmamış değişiklik var */
   readonly dirty: boolean;
   readonly savedAt: Date | null;
+  /** sayfa dosyasının adresi: taslak sayfası tarayıcıdaki kopyadan, yerleşik sayfa karakterin klasöründen */
+  readonly pageUrl: (file: string) => string;
+  /** Yeni sayfaları kalıcı yazar. Onları kullanan paket ancak bu bittikten sonra `commit` edilir. */
+  addPages(files: ReadonlyMap<string, Blob>): Promise<void>;
   commit(p: CharPack): boolean;
   undo(): boolean;
   redo(): boolean;
@@ -35,14 +40,48 @@ export type Session = {
 
 const SAVE_MS = 250;
 
+const filesOf = (p: CharPack): string[] =>
+  p.art
+    ? Array.from({ length: p.art.pages }, (_, i) => pageFiles(p.art as NonNullable<typeof p.art>, i))
+        .flat()
+        .filter((f) => f !== null)
+    : [];
+
+/** Sayfası bulunamayan canlandırmaları çıkarır (hareket yer tutucuya düşer); taslak yine kullanılamıyorsa null. */
+function dropMissing(p: CharPack, has: (file: string) => boolean): CharPack | null {
+  const art = p.art;
+  if (!art || filesOf(p).every(has)) return p;
+  const gone = new Set<number>();
+  for (let i = 0; i < art.pages; i++) if (!pageFiles(art, i).every((f) => f === null || has(f))) gone.add(i);
+  const ok = (name: string | null | undefined): boolean =>
+    !!name && !!art.anims[name]?.steps.every((s) => !gone.has(art.frames[s.f]?.p ?? -1));
+  const lost = Object.keys(art.anims).filter((n) => !ok(n));
+  console.warn(`[studyo] ${p.id}: sayfası bulunamayan çizimler çıkarıldı: ${lost.join(', ')}`);
+  const out = {
+    ...p,
+    art: pruneArt({
+      ...art,
+      states: Object.fromEntries(Object.entries(art.states).filter(([, n]) => ok(n))),
+      attacks: art.attacks.map((n) => (ok(n) ? n : null)),
+    }),
+  };
+  return checkPack(out).pack;
+}
+
 export async function openSession(
   id: string,
   store: DraftStore,
   loadBuiltin: (base: string) => Promise<CharPack> = fetchPack,
+  pages: PageStore = memoryPages(),
 ): Promise<Session> {
   const base = `/karakterler/${id}/`;
   const builtin = await loadBuiltin(base);
-  const draft = await store.load(id);
+  const blobs = await pages.list(id);
+  const known = new Set(filesOf(builtin));
+  const stored = await store.load(id);
+  const draft = stored ? dropMissing(stored, (f) => known.has(f) || blobs.has(f)) : null;
+  void pages.keepOnly(id, new Set(draft ? filesOf(draft) : [])).catch(() => {});
+  const urls = new Map<string, string>();
   let hist = createHistory(draft ?? builtin);
   let dirty = false;
   let savedAt: Date | null = null;
@@ -99,6 +138,26 @@ export async function openSession(
     },
     get savedAt() {
       return savedAt;
+    },
+    pageUrl(file) {
+      let u = urls.get(file);
+      if (!u) {
+        const b = blobs.get(file);
+        if (!b) return base + file;
+        u = URL.createObjectURL(b);
+        urls.set(file, u);
+      }
+      return u;
+    },
+    async addPages(files) {
+      try {
+        await pages.put(id, files);
+      } catch (err) {
+        if ((err as { name?: string } | null)?.name === 'QuotaExceededError')
+          throw new Error('Tarayıcının deposu dolu: diskte yer aç, sonra yeniden dene.');
+        throw err;
+      }
+      for (const [f, b] of files) blobs.set(f, b);
     },
     commit(p) {
       if (p === hist.current) return false;

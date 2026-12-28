@@ -97,11 +97,7 @@ export function createFrameView(host: HTMLElement): FrameView {
       draw(last.anim, last.step, last.sy);
     },
     release() {
-      if (art) {
-        for (const t of art.pages) r.release(t);
-        for (const t of art.masks) if (t) r.release(t);
-      }
-      art = null;
+      art = null; // dokular çağıranın (createArtCache)
     },
   };
 }

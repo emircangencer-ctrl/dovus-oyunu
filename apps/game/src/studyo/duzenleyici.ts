@@ -1,7 +1,7 @@
 import type { AttackDef, Box } from '@dovus/fight';
 import { stepAt, stepAttack } from '../karakter/kare';
-import { type CharPack, type PackAnim, TEX_BUDGET, textureBytes } from '../karakter/paket';
-import { loadArt } from '../karakter/yukle';
+import { type CharPack, type PackAnim, pageFiles, TEX_BUDGET, textureBytes } from '../karakter/paket';
+import { createArtCache } from '../karakter/yukle';
 import { el, setText } from '../ui/dom';
 import { createValidator, type Verdict } from './dogrula';
 import { createFrameView } from './kare-gorunum';
@@ -25,6 +25,7 @@ import {
 import type { Session } from './oturum';
 import { button, characterHeader, type StudioCtx, type StudioScreen, stepper, studioStage } from './sahne';
 import { exportPack } from './taslak';
+import { zipStore } from './zip';
 
 const MB = 1024 * 1024;
 const FIELDS: readonly [keyof TimingPatch, string][] = [
@@ -49,7 +50,6 @@ const sameRef = (a: MoveRef, b: MoveRef): boolean =>
 
 /** Hareket düzenleyici (tasarım 19): liste, kare görünümü ve kutular, zaman çizelgesi, kare verisi. */
 export function createEditor(id: string, ctx: StudioCtx): StudioScreen {
-  const base = `/karakterler/${id}/`;
   const { stage, body } = studioStage('');
   stage.classList.add('st-duzen');
   let stopped = false;
@@ -91,6 +91,7 @@ export function createEditor(id: string, ctx: StudioCtx): StudioScreen {
   const plateR = el('span', { class: 'st-levha st-levha--sag' }, '%90');
   body.append(viewHost);
   const view = createFrameView(viewHost);
+  const cache = createArtCache(view.renderer, (f) => (session ? session.pageUrl(f) : f));
   const boxes = createBoxLayer(
     viewHost,
     (role, b) => {
@@ -332,7 +333,7 @@ export function createEditor(id: string, ctx: StudioCtx): StudioScreen {
     if (!a || !art) return;
     a.steps.forEach((s, i) => {
       const cell = el('button', { class: `st-hucre st-hucre--${phaseOf(a, i) || 'yok'}`, type: 'button' });
-      const thumb = frameThumb(art, base, s.f, 62);
+      const thumb = frameThumb(art, (f) => session?.pageUrl(f) ?? f, s.f, 62);
       if (thumb) cell.append(thumb);
       cell.append(el('span', {}, String(s.t)));
       cell.setAttribute('aria-label', `Kare ${i + 1}, ${s.t} kare sürer`);
@@ -426,11 +427,33 @@ export function createEditor(id: string, ctx: StudioCtx): StudioScreen {
   let checkTimer = 0;
   const clock = (d: Date): string =>
     `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+  /** Görünümün sayfaları paketle birlikte değişir (videodan ekleme, geri alma); eksik sayfa gelince çizilir. */
+  function showArt(p: CharPack): void {
+    if (!p.art) {
+      view.setArt(null);
+      return;
+    }
+    const ready = cache.peek(p);
+    if (ready) view.setArt(ready);
+    else
+      cache.get(p).then(
+        (a) => {
+          if (!stopped && session?.current === p) view.setArt(a);
+        },
+        (err: unknown) => {
+          if (!stopped) fail(`Çizim yüklenemedi: ${String(err)}`);
+        },
+      );
+  }
+  const fail = (text: string): void => {
+    body.append(el('p', { class: 'st-kotu st-hata', role: 'alert' }, text));
+  };
   /** Paket değişti (burada ya da başka ekranda): yeniden çiz, kombolari yeniden sına. */
   function changed(): void {
     renderAll();
     const p = session?.current;
     if (!p) return;
+    showArt(p);
     clearTimeout(checkTimer);
     checkTimer = window.setTimeout(() => {
       setText(vChip, 'kombolar sınanıyor…');
@@ -522,11 +545,30 @@ export function createEditor(id: string, ctx: StudioCtx): StudioScreen {
   exportB.addEventListener('click', () => {
     const p = session?.current;
     if (!p) return;
-    const url = URL.createObjectURL(new Blob([exportPack(p)], { type: 'application/json' }));
-    const a = el('a', { href: url, download: `${id}.pack.json` });
-    a.click();
-    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    void exportFile(p)
+      .then(([name, blob]) => {
+        const url = URL.createObjectURL(blob);
+        el('a', { href: url, download: name }).click();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+      })
+      .catch((err: unknown) => fail(`Dışa aktarılamadı: ${String(err)}`));
   });
+  /** Yalnız kare verisi değiştiyse pack.json; videodan eklenen çizim varsa bütün sayfalarıyla zip. */
+  async function exportFile(p: CharPack): Promise<[string, Blob]> {
+    const json = exportPack(p);
+    const art = p.art;
+    if (!art?.files) return [`${id}.pack.json`, new Blob([json], { type: 'application/json' })];
+    const names = art.files.flatMap((_, i) => pageFiles(art, i)).filter((f) => f !== null);
+    const data = await Promise.all(
+      names.map(async (name) => {
+        const res = await fetch(session?.pageUrl(name) ?? name);
+        if (!res.ok) throw new Error(`${name} okunamadı`);
+        return { name, data: new Uint8Array(await res.arrayBuffer()) };
+      }),
+    );
+    const zip = zipStore([{ name: 'pack.json', data: new TextEncoder().encode(json) }, ...data]);
+    return [`${id}.zip`, new Blob([zip], { type: 'application/zip' })];
+  }
   let armed = 0;
   resetB.addEventListener('click', () => {
     if (!armed) {
@@ -588,15 +630,7 @@ export function createEditor(id: string, ctx: StudioCtx): StudioScreen {
     ];
     setText(saved, s.savedAt ? `Kaydedildi · ${clock(s.savedAt)}` : s.fromDraft ? 'Taslak açıldı' : 'Yerleşik paket');
     changed();
-    const art = await loadArt(view.renderer, s.base, s.builtin);
-    if (stopped) {
-      for (const tex of art.pages) view.renderer.release(tex);
-      return;
-    }
-    view.setArt(art);
-  })().catch((err: unknown) => {
-    body.append(el('p', { class: 'st-kotu st-hata', role: 'alert' }, `Paket açılamadı: ${String(err)}`));
-  });
+  })().catch((err: unknown) => fail(`Paket açılamadı: ${String(err)}`));
 
   return {
     stage,
@@ -610,6 +644,7 @@ export function createEditor(id: string, ctx: StudioCtx): StudioScreen {
       clearTimeout(checkTimer);
       validator.stop();
       view.release();
+      cache.release();
       window.removeEventListener('keydown', onKey);
     },
     resize(scale) {

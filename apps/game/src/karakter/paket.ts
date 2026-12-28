@@ -77,6 +77,11 @@ export type PackArt = {
   pageSizes: [number, number][];
   /** kıspet maskeleri var mı (`maske_N.webp`) */
   masks: boolean;
+  /** sayfa başına [renk, maske] dosya adı; yoksa `sayfa_N.webp` ve `maske_N.webp`. Videodan gelen sayfanın adı
+   *  içeriğinin özetidir (aynı ad hep aynı görüntü). */
+  files?: [string, string | null][];
+  /** ayakta duruş boyu (sprite pikseli); yoksa BODY_H. Yeni hareketler bu boya getirilir. */
+  bodyH?: number;
   frames: PackFrame[];
   anims: Record<string, PackAnim>;
   states: Partial<Record<Slot, string>>;
@@ -87,6 +92,9 @@ export type PackArt = {
   shadow: number;
 };
 
+/** Ayakta duruş boyu: 1080 satırlık ekranda ~%44 (Emir'in seçtiği en büyük boy). */
+export const BODY_H = 480;
+
 export type CharPack = { v: 1; id: string; name: string; version: number; fighter: FighterDef; art: PackArt | null };
 
 /** Kukla: dokusuz paket (kutu çizilir). */
@@ -95,11 +103,55 @@ export const KUKLA_PACK: CharPack = { v: 1, id: KUKLA.id, name: KUKLA.name, vers
 /** Karakter başına ekran kartı belleği üst sınırı (aşılırsa uyarı). */
 export const TEX_BUDGET = 128 * 1024 * 1024;
 
-/** Çözülmüş doku belleği: renkli sayfa piksel başına 4 bayt, maske 1 bayt. */
+/** Sayfanın dosya adları: [renk, maske]. */
+export function pageFiles(art: PackArt, i: number): [string, string | null] {
+  return art.files?.[i] ?? [`sayfa_${i}.webp`, art.masks ? `maske_${i}.webp` : null];
+}
+
+/** Ekran kartındaki doku belleği (sıkıştırılmış): renk piksel başına 1 bayt, yarı çözünürlükteki maske 1/8 bayt. */
 export function textureBytes(art: PackArt): number {
-  let px = 0;
-  for (const [w, h] of art.pageSizes) px += w * h;
-  return px * 4 + (art.masks ? px : 0);
+  let color = 0;
+  let mask = 0;
+  art.pageSizes.forEach(([w, h], i) => {
+    color += w * h;
+    if (pageFiles(art, i)[1]) mask += w * h;
+  });
+  return color + Math.ceil(mask / 8);
+}
+
+/** Hiçbir yuvaya ya da saldırıya bağlı olmayan canlandırmaları, sonra kullanılmayan kare ve sayfaları atar. */
+export function pruneArt(art: PackArt): PackArt {
+  const used = new Set<string>();
+  for (const n of [...Object.values(art.states), ...art.attacks]) if (n) used.add(n);
+  const names = Object.keys(art.anims).filter((n) => used.has(n));
+  const frameSet = new Set<number>();
+  for (const n of names) for (const s of art.anims[n]?.steps ?? []) frameSet.add(s.f);
+  const frames = [...frameSet].sort((a, b) => a - b);
+  const pages = [...new Set(frames.map((f) => art.frames[f]?.p ?? 0))].sort((a, b) => a - b);
+  if (
+    names.length === Object.keys(art.anims).length &&
+    frames.length === art.frames.length &&
+    pages.length === art.pages
+  )
+    return art;
+  const frameAt = new Map(frames.map((f, i) => [f, i]));
+  const pageAt = new Map(pages.map((p, i) => [p, i]));
+  return {
+    ...art,
+    pages: pages.length,
+    pageSizes: pages.map((p) => art.pageSizes[p] as [number, number]),
+    files: pages.map((p) => pageFiles(art, p)),
+    frames: frames.map((f) => {
+      const fr = art.frames[f] as PackFrame;
+      return { ...fr, p: pageAt.get(fr.p) ?? 0 };
+    }),
+    anims: Object.fromEntries(
+      names.map((n) => {
+        const a = art.anims[n] as PackAnim;
+        return [n, { ...a, steps: a.steps.map((s) => ({ ...s, f: frameAt.get(s.f) ?? 0 })) }];
+      }),
+    ),
+  };
 }
 
 /** Paketi olan karakterde kendi canlandırması olmayan yuvalar (Stüdyo "eksik" diye gösterir). */
@@ -115,6 +167,8 @@ export function missingSlots(p: CharPack): Slot[] {
 type Obj = Record<string, unknown>;
 const isObj = (v: unknown): v is Obj => typeof v === 'object' && v !== null && !Array.isArray(v);
 const isInt = (v: unknown): v is number => typeof v === 'number' && Number.isInteger(v);
+/** yalın dosya adı: klasör ya da adres içermez */
+const isFile = (v: unknown): v is string => typeof v === 'string' && /^[a-z0-9_-]{1,80}(\.m)?\.(webp|png)$/.test(v);
 const isNum = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);
 
 /** Paketi denetler: hatalar yüklemeyi engeller, uyarılar (bütçe) engellemez. Tüm hatalar toplanır. */
@@ -142,7 +196,7 @@ export function checkPack(raw: unknown): { pack: CharPack | null; errors: string
   const pack = raw as unknown as CharPack;
   if (pack.art && textureBytes(pack.art) > TEX_BUDGET) {
     const mb = Math.round(textureBytes(pack.art) / (1024 * 1024));
-    warnings.push(`doku belleği ${mb} MB; bütçe ${TEX_BUDGET / (1024 * 1024)} MB (sıkıştırılmış doku gerekir)`);
+    warnings.push(`doku belleği ${mb} MB; bütçe ${TEX_BUDGET / (1024 * 1024)} MB`);
   }
   return { pack, errors, warnings };
 }
@@ -210,6 +264,17 @@ function checkArt(a: Obj, attackCount: number, err: (m: string) => void): void {
       if (!Array.isArray(s) || s.length !== 2 || !isInt(s[0]) || !isInt(s[1]) || s[0] < 1 || s[1] < 1)
         err(`art.pageSizes[${i}] geçersiz`);
     });
+  const files = a.files;
+  if (files !== undefined) {
+    if (!Array.isArray(files) || files.length !== pages) err('art.files sayfa sayısıyla aynı uzunlukta olmalı');
+    else
+      files.forEach((f, i) => {
+        const ok = Array.isArray(f) && f.length === 2 && isFile(f[0]) && (f[1] === null || isFile(f[1]));
+        if (!ok) err(`art.files[${i}] geçersiz`);
+      });
+  }
+  if (a.bodyH !== undefined && !(isNum(a.bodyH) && a.bodyH >= 100 && a.bodyH <= 1000))
+    err('art.bodyH 100 ile 1000 arasında olmalı');
   const frames = a.frames;
   const nFrames = Array.isArray(frames) ? frames.length : 0;
   if (!Array.isArray(frames)) err('art.frames yok');

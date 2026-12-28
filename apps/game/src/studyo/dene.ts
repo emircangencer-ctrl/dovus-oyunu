@@ -2,7 +2,7 @@ import { DOWN, HK, HP, LK, LP } from '@dovus/engine';
 import { type ComboSpec, type FightState, registerFighter, ST } from '@dovus/fight';
 import type { SpriteRenderer } from '@dovus/render';
 import { createFightScreen, type FightScreen, type Tempo } from '../dovus/screen';
-import { type CharArt, loadArt } from '../karakter/yukle';
+import { type ArtCache, type CharArt, createArtCache } from '../karakter/yukle';
 import { el, setText } from '../ui/dom';
 import { comboFromAttacks, createRecorder } from './kayit';
 import { addCombo, advantageOf, motionText, setAttack, type TimingPatch } from './model';
@@ -30,8 +30,8 @@ const KEY_OF: Readonly<Record<number, string>> = { [LP]: 'U', [HP]: 'I', [LK]: '
 const TOAST_MS = 2500;
 
 /** Çizimler bir kez yüklenir (aynı çizicide Dene her açıldığında dokular yeniden gönderilmez). */
-const arts = new WeakMap<SpriteRenderer, Map<string, Promise<CharArt>>>();
-function artFor(r: SpriteRenderer, s: Session): Promise<CharArt> {
+const arts = new WeakMap<SpriteRenderer, Map<string, ArtCache>>();
+function artsFor(r: SpriteRenderer, s: Session): ArtCache {
   let byId = arts.get(r);
   if (!byId) {
     byId = new Map();
@@ -39,10 +39,8 @@ function artFor(r: SpriteRenderer, s: Session): Promise<CharArt> {
   }
   let a = byId.get(s.id);
   if (!a) {
-    a = loadArt(r, s.base, s.builtin);
+    a = createArtCache(r, s.pageUrl);
     byId.set(s.id, a);
-    const map = byId;
-    a.catch(() => map.delete(s.id));
   }
   return a;
 }
@@ -67,7 +65,7 @@ export function createDene(id: string, ctx: StudioCtx, back: () => void): Studio
   let stopped = false;
   let fight: FightScreen | null = null;
   let session: Session | null = null;
-  let art: CharArt | null = null;
+  let cache: ArtCache | null = null;
   const offs: (() => void)[] = [];
   const tempo: Tempo = { scale: 1, frozen: false, advance: 0, boxes: true };
   const recorder = createRecorder();
@@ -250,16 +248,26 @@ export function createDene(id: string, ctx: StudioCtx, back: () => void): Studio
     renderCombo();
   }
 
+  function show(a: CharArt): void {
+    fight?.setArt(0, a);
+    fight?.setArt(1, a);
+  }
+
   /** paket değişti (burada, düzenleyicide ya da geri almada): kadro ve çizim bir sonraki adımda yenisini kullanır */
   function apply(): void {
     const p = session?.current;
     if (!p) return;
     registerFighter(p.fighter);
-    if (art && fight) {
-      const drawn = { ...art, pack: p };
-      fight.setArt(0, drawn);
-      fight.setArt(1, drawn);
-    }
+    const drawn = p.art ? cache?.peek(p) : null;
+    if (drawn) show(drawn);
+    else if (p.art)
+      void cache?.get(p).then(
+        (a) => {
+          // beklerken paket yine değiştiyse sonraki çağrı çizer
+          if (!stopped && session?.current === p) show(a);
+        },
+        (err: unknown) => say(`Çizim yüklenemedi: ${String(err)}`),
+      );
     renderMove();
     comboShown = undefined;
     renderCombo();
@@ -306,7 +314,8 @@ export function createDene(id: string, ctx: StudioCtx, back: () => void): Studio
     offs.push(s.subscribe(apply));
     renderMove();
     renderCombo();
-    art = await artFor(display.renderer, s);
+    cache = artsFor(display.renderer, s);
+    if (s.current.art) await cache.get(s.current);
     if (!stopped) apply();
   })().catch((err: unknown) => {
     setText(loading, `Dövüş açılamadı: ${String(err)}`);
