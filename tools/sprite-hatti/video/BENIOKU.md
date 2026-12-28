@@ -1,4 +1,8 @@
-# Video → sprite hattı (güncel yol, 29 Kasım 2026)
+# Video → sprite hattı (29 Kasım 2026)
+
+> **Dövüşçü için artık Stüdyo kullanılır** (28 Aralık 2026): `/studyo` → karakter → VİDEODAN EKLE
+> (`apps/game/src/studyo/video/`). Aynı işi tarayıcıda, daha temiz yapar (hareketli ikinci figür, zemin lekesi, yeşil
+> cepler). Bu betikler kaynak ve karşılaştırma için durur; sahne ve seyirci adımları hâlâ buradan.
 
 Dövüşçü: Emir'in Canva'daki pehlivan görseli → Canva yapay zeka videoları (yeşil fon, sabit kamera) → kare kare
 kesme → HD sprite sayfaları. Sahne: Emir'in Canva'daki Kapadokya arenası → katmanlar → HD piksel art + canlandırma.

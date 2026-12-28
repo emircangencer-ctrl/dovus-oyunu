@@ -68,6 +68,46 @@ describe('vuruş karesi', () => {
   });
 });
 
+describe('art arda vuruşlar', () => {
+  // gerçek video gibi: duruş, kısa yumruk, gövdeyi döndüren yumruk, bir kısa yumruk daha, duruş
+  const curve = [
+    ...[0, 0, 0.2, 0.5, 0.9, 0.9, 0.9, 0.6, 0.4], // 0-8
+    ...[0.6, 1, 1, 1, 0.7, 0.4], // 9-14: asıl vuruş
+    ...[0.6, 0.95, 0.95, 0.95, 0.7, 0.4, 0.2, 0, 0], // 15-23
+  ];
+  const p = curve.map((e, i) => pose({ reach: 100 + 300 * e, phase: i >= 9 && i <= 14 ? 9 : 0 }));
+  const shot = { from: 0, to: p.length - 1, kind: 'hareket' } as const;
+
+  test('gövdeyi en çok değiştiren vuruş önerilir', () => {
+    expect(suggestActive(p, shot, 768)).toBe(10);
+  });
+
+  test('öteki vuruşlar çizime girmez: kol bir kez uzanır, bir kez toplanır', () => {
+    const m = plan({ index: 2 }, p);
+    const a = m.active as number;
+    expect(m.frames[a]).toBe(10);
+    const ext = m.frames.map((f) => curve[f] as number);
+    for (let i = 1; i <= a; i++) expect(ext[i] as number).toBeGreaterThanOrEqual((ext[i - 1] as number) - 0.01);
+    for (let i = a + 1; i < ext.length; i++)
+      expect(ext[i] as number).toBeLessThanOrEqual((ext[i - 1] as number) + 0.01);
+    expect(ext[0]).toBeLessThan(0.3);
+    expect(ext.at(-1)).toBeLessThan(0.3);
+  });
+
+  test('vuruş karesi elle seçilirse o vuruş ayıklanır', () => {
+    const m = plan({ index: 2 }, p, 4);
+    expect(m.frames[m.active as number]).toBe(4);
+    expect(m.frames.some((f) => f >= 9 && f <= 13)).toBe(false);
+  });
+
+  test('tek vuruşta hiçbir kare atlanmaz', () => {
+    const one = many(24, (i) => pose({ reach: 100 + 300 * Math.sin((Math.PI * i) / 23) }));
+    const m = plan({ index: 3 }, one);
+    expect(m.frames[0]).toBeLessThan(3);
+    expect(m.frames.at(-1)).toBeGreaterThan(20);
+  });
+});
+
 describe('döngü', () => {
   test('tekrarlayan pozda doğru periyot', () => {
     const p = many(60, (i) => pose({ phase: i % 20 }));

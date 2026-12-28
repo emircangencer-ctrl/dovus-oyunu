@@ -46,15 +46,18 @@ başında oku).
 - `packages/engine`: genel motor (sabit noktalı matematik, rastgele, girdi, karma, rollback). Oyuna özel şey girmez.
 - `packages/fight`: dövüş kuralları (simülasyon, hareket, vuruş kutuları, özel hareket komutları, kombolar, doğrulayıcı,
   kadro: `registerFighter` aynı kimliği yerinde değiştirir).
-- `packages/render`: kendi WebGL2 sprite çizicimiz + canvas2d yedek, kalite/ölçüm.
+- `packages/render`: kendi WebGL2 sprite çizicimiz + canvas2d yedek, kalite/ölçüm. `bc.ts`: dokular yüklenirken ekran
+  kartında sıkıştırılır (renk BC7, maske yarı boyda BC4).
 - `apps/game/src`: `dovus/` dövüş ekranı (`screen.ts`, `FightOptions` ile Stüdyo da kullanır), `karakter/` CharPack
-  paketi (biçim, yükleme, çizim, kadro), `studyo/` Karakter Stüdyosu (`/studyo`, ayrı yüklenen parça), `menu/`,
+  paketi (biçim, yükleme, çizim, kadro), `studyo/` Karakter Stüdyosu (`/studyo`, ayrı yüklenen parça; `studyo/video/`: videodan hareket, işçide
+  `oku → anahtar → kes → bitir`, `cekim`, `zaman`, `ekle`; hattın girişi `hat.ts`), `menu/`,
   `screens/`, `gorunum/` (ekran/çizici kurulumu), `sahne/` (Kapadokya sahnesi), `ui/` (`kit.css` üretilir, elle
   değiştirilmez; renkler `tokens.json`), `hiz-testi/`.
 - `apps/server`: Cloudflare Worker (Hono). `studyo.ts`: yönetici anahtarı kapısı (`STUDYO_ANAHTARI`, başlık `x-studyo-anahtari`).
 - `apps/game/public/karakterler/<id>/`: karakter paketleri (`pack.json` + sayfalar). Pehlivan paketi
   `tools/paket/pehlivan.ts` ile üretilir (`pnpm paket:pehlivan`).
 - `tools/sprite-hatti/video/`: Canva videosundan sprite hattı (Python; `BENIOKU.md`). `tools/ui-kit/`, `tools/art/`: arayüz kiti ve görsel hazırlama.
+- `tools/video-ornek/`: yeşil fonlu deneme videosu üretir (doğru sonucu bilinen); küçükleri `e2e/ornek/`'te.
 - `e2e/`: Playwright testleri. `docs/superpowers/specs|plans`: tasarım dokümanları ve aşama planları.
 
 ## Komutlar
@@ -92,6 +95,10 @@ Teslim = CI yeşil + duman testi beklenen sürümle yeşil + Emir'e adım adım 
 - Fareyle tıklanan bir menüde üstüne gelince düğmeleri yeniden kurma (tıklama kaybolur); yerinde güncelle.
 - IndexedDB yazması sayfa kapanırken beklenmez: Stüdyo taslağı `pagehide`'da localStorage günlüğüne eşzamanlı yazılır.
 - Katılma tuşu ya da menü onayı dövüşe saldırı olarak sızmasın (`enterFight` basılı tuşları susturur).
+- Video hattını yalnız deneme videosuyla değil gerçek Canva videolarıyla da sına: karanlık fon, ışıklı zemin ve kolunu
+  oynatan yarı saydam ikinci figür ancak orada görüldü. Fon kuralını değiştirince kıspete bak (parlak siyah kumaş yeşili
+  yansıtır, kural gevşerse delinir).
+- Canva 24 karelik videoyu 30 kareyle dışa aktarır (her beşinci kare kopya); `markRepeats` ayıklar.
 - Playwright'ta `page.clock.install()` tek başına gerçek zamanı da akıtır; kareye bağlı testlerde `goto`'dan sonra
   `page.clock.pauseAt(...)` ile durdur, zamanı yalnız `runFor` ilerletsin (yoksa test ara ara düşer).
 

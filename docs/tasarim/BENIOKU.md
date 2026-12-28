@@ -35,7 +35,7 @@ araçları varsa `read_file` / `list_assets` / `read_asset` ile tuvalin kendisi 
 | 19 | `StudyoDuzenleyici.dc.html` | Stüdyo · Hareket düzenleyici | yapıldı (S2a) |
 | 20 | `StudyoKomutlar.dc.html` | Stüdyo · Komutlar ve kombolar | yapıldı (S2b) |
 | 21 | `StudyoDene.dc.html` | Stüdyo · Dene | yapıldı (S2b) |
-| 22 | `StudyoVideo.dc.html` | Stüdyo · Videodan ekle | S3 |
+| 22 | `StudyoVideo.dc.html` | Stüdyo · Videodan ekle | yapıldı (S3) |
 | 23 | `StudyoYayinla.dc.html` | Stüdyo · Yayınla | S4 |
 
 `canvas.json` tuvaldeki yerleşimdir. `ds/dovus-ui/tokens.json` tasarım sisteminin kopyasıdır (oyunun kullandığı

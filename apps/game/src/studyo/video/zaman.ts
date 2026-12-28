@@ -77,15 +77,89 @@ const usable = (poses: readonly Pose[], from: number, to: number): number[] => {
   return out;
 };
 
-/** Ucun (yumruk, ayak) en uzağa ilk vardığı kare; uzaklık çekimin başındaki kalçadan ölçülür. */
-export function suggestActive(poses: readonly Pose[], shot: Shot, videoH: number): number {
+/**
+ * Çekimdeki tek vuruş. Yapay zekâ videosu çoğu kez art arda iki üç yumruk atar; oyunda bir tuş bir vuruştur. Asıl vuruş
+ * duruşu en çok değiştirendir; öteki uzanışlar atlanır: hazırlık duruştan, toparlanma duruşa kesintisiz bağlanır.
+ * `active` verilirse (elle) onu içeren vuruş alınır.
+ */
+export function strike(
+  poses: readonly Pose[],
+  shot: Shot,
+  active: number | null,
+  videoH: number,
+): { hit: number; before: number[]; after: number[] } {
   const list = usable(poses, shot.from, shot.to);
-  const hip = poses[list[0] ?? -1]?.hip ?? 0;
-  const ext = list.map((i) => (poses[i] as Solid).reach - hip);
+  const n = list.length;
+  const near = (i: number): number =>
+    list.reduce((k, f, j) => (Math.abs(f - i) < Math.abs((list[k] as number) - i) ? j : k), 0);
+  const split = (k: number) => ({ hit: list[k] as number, before: list.slice(0, k), after: list.slice(k + 1) });
+  if (!n) return { hit: shot.from, before: [], after: [] };
+  const guard = poses[list[0] as number] as Solid;
+  const raw = list.map((i) => (poses[i] as Solid).reach - guard.hip);
+  // tek karelik ölçüm sıçraması (uç bir an başka bir şeye değer) ayıklanır; kısa toplanma korunur
+  const ext = raw.map((e, k) => Math.min(e, Math.max(raw[k - 1] ?? e, raw[k + 1] ?? e)));
+  const rest = ext[0] as number;
   const most = Math.max(...ext);
-  const k = ext.findIndex((e) => e >= most - videoH * 0.02);
-  return list[k] ?? shot.from;
+  const slack = videoH * 0.02;
+  if (most - rest < videoH * 0.08) {
+    // uzanma yok (yukarı ya da yerinde vuruş): duruştan en uzak poz
+    const far = list.map((i) => poseDiff(poses[i] as Solid, guard));
+    return split(active === null ? far.indexOf(Math.max(...far)) : near(active));
+  }
+  const peaks: [number, number][] = [];
+  ext.forEach((e, k) => {
+    if ((e - rest) / (most - rest) < 0.6) return;
+    const last = peaks.at(-1);
+    if (last && k === last[1] + 1) last[1] = k;
+    else peaks.push([k, k]);
+  });
+  const change = ([a, b]: [number, number]): number => {
+    let s = 0;
+    for (let k = a; k <= b; k++) s += poseDiff(poses[list[k] as number] as Solid, guard);
+    return s / (b - a + 1);
+  };
+  const wanted = active === null ? null : near(active);
+  const gap = ([a, b]: [number, number], k: number): number => (k < a ? a - k : k > b ? k - b : 0);
+  const main = peaks.reduce((x, y) =>
+    wanted === null ? (change(y) > change(x) * 1.05 ? y : x) : gap(y, wanted) < gap(x, wanted) ? y : x,
+  );
+  let hit = wanted ?? main[0];
+  if (wanted === null) {
+    const top = Math.max(...ext.slice(main[0], main[1] + 1));
+    while ((ext[hit] as number) < top - slack) hit++;
+  }
+  // önceki uzanış varsa: duruştan çıkış + son toplanmadan vuruşa; sonrası için aynısı tersten
+  const earlier = peaks.filter((q) => q[1] < main[0]);
+  let before = list.slice(0, hit);
+  if (earlier.length) {
+    const end = (earlier.at(-1) as [number, number])[1];
+    const low = lowest(ext, end, main[0]);
+    const rise = ext.findIndex((e) => e >= (ext[low] as number) - slack / 2);
+    before = [
+      ...list.slice(0, Math.min(rise, (earlier[0] as [number, number])[0])),
+      ...list.slice(Math.min(low, hit), hit),
+    ];
+  }
+  const later = peaks.filter((q) => q[0] > main[1]);
+  let after = list.slice(hit + 1);
+  if (later.length) {
+    const low = Math.max(lowest(ext, main[1], (later[0] as [number, number])[0]), hit);
+    let fall = n - 1;
+    while (fall > (later.at(-1) as [number, number])[1] && (ext[fall] as number) <= (ext[low] as number) + slack / 2)
+      fall--;
+    after = [...list.slice(hit + 1, low + 1), ...list.slice(fall + 1)];
+  }
+  return { hit: list[hit] as number, before, after };
 }
+function lowest(v: readonly number[], from: number, to: number): number {
+  let k = from;
+  for (let i = from; i <= to; i++) if ((v[i] as number) < (v[k] as number)) k = i;
+  return k;
+}
+
+/** Önerilen vuruş karesi: asıl vuruşta uç en uzağa ilk vardığında. */
+export const suggestActive = (poses: readonly Pose[], shot: Shot, videoH: number): number =>
+  strike(poses, shot, null, videoH).hit;
 
 /** Döngü [i, j): j, i'nin aynısı gibi görünür (sonraki kare de tutar). Periyot min..max kare. */
 export function findLoop(
@@ -167,10 +241,7 @@ export function planMove(p: CharPack, ref: MoveRef, o: PlanInput): MovePlan {
     if (!atk) return EMPTY;
     const start = atk.projectile ? atk.projectile.spawn : atk.startup;
     const rest = atk.startup + atk.active + atk.recovery - start - atk.active;
-    const wanted = o.active ?? suggestActive(poses, shot, (guard.box[3] - guard.box[1]) * 1.13);
-    const hit = list.reduce((a, b) => (Math.abs(b - wanted) < Math.abs(a - wanted) ? b : a));
-    const before = list.filter((i) => i < hit);
-    const after = list.filter((i) => i > hit);
+    const { hit, before, after } = strike(poses, shot, o.active, (guard.box[3] - guard.box[1]) * 1.13);
     // vuruş çekimin ilk karesiyse başlangıç o kareyle çizilir
     const pre = spread(before.length ? before : [hit], Math.max(start, 1), Math.round(max * 0.4));
     const post = spread(after, Math.max(rest, 0), max - 1 - pre.f.length);

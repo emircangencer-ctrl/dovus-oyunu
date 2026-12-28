@@ -245,7 +245,7 @@ export function findShots(poses: readonly Pose[], videoH: number, fps: number): 
   const walks = shots.filter((s) => s.kind === 'ileri' || s.kind === 'geri');
   const step = (s: Shot): boolean =>
     s.kind === 'hareket' &&
-    s.to - s.from + 1 < sec(0.8) &&
+    s.to - s.from + 1 < sec(1) &&
     walks.some((w) => (s.from >= w.to && s.from - w.to <= sec(0.6)) || (w.from >= s.to && w.from - s.to <= sec(0.6)));
   return shots.filter((s) => !step(s)).sort((x, y) => x.from - y.from);
 }
