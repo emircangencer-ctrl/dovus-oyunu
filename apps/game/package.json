@@ -13,6 +13,7 @@
   "dependencies": {
     "@dovus/engine": "workspace:*",
     "@dovus/fight": "workspace:*",
-    "@dovus/render": "workspace:*"
+    "@dovus/render": "workspace:*",
+    "mediabunny": "1.66.8"
   }
 }
