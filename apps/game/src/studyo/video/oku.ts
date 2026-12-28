@@ -32,7 +32,8 @@ export async function openVideo(file: Blob): Promise<VideoSource> {
     const first = at[0];
     const last = at.at(-1);
     if (first === undefined || last === undefined) throw new Error('Videoda hiç kare yok.');
-    if (last - first > MAX_SEC) throw new Error(`Video çok uzun (${Math.round(last - first)} sn): en çok ${MAX_SEC} sn.`);
+    if (last - first > MAX_SEC)
+      throw new Error(`Video çok uzun (${Math.round(last - first)} sn): en çok ${MAX_SEC} sn.`);
     const k = Math.min(1, MAX_H / track.displayHeight);
     const sink = new VideoSampleSink(track, { hardwareAcceleration: 'no-preference' });
     return {

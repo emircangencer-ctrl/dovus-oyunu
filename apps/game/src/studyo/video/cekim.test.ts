@@ -17,7 +17,8 @@ function pose(x: number, arm = 0, leg = 0, breath = 0): Pose {
   return { box: [x - 100, 80, reach, 740], hip: x, cx: x, cy: 400, sole: 740, reach, sil, touch: false };
 }
 const idle = (n: number, x = 480): Pose[] => Array.from({ length: n }, (_, i) => pose(x, 0, 0, i % 12 < 6 ? 0 : 1));
-const punch = (n: number, x = 480): Pose[] => Array.from({ length: n }, (_, i) => pose(x, Math.sin((Math.PI * i) / (n - 1))));
+const punch = (n: number, x = 480): Pose[] =>
+  Array.from({ length: n }, (_, i) => pose(x, Math.sin((Math.PI * i) / (n - 1))));
 const walk = (n: number, x: number, v: number): Pose[] =>
   Array.from({ length: n }, (_, i) => pose(x + v * i, 0, Math.round(2 + 2 * Math.sin(i / 2))));
 const kinds = (p: Pose[]) => findShots(p, 768, FPS).map((s) => s.kind);
@@ -57,7 +58,9 @@ describe('çekim bulma', () => {
     expect(kinds(idle(40))).toEqual(['dur']);
     expect(kinds([])).toEqual([]);
     expect(kinds([null, null, null])).toEqual([]);
-    expect(findShots([null, ...idle(40), null, pose(480), null], 768, FPS).map((s) => [s.from, s.to])).toEqual([[1, 40]]);
+    expect(findShots([null, ...idle(40), null, pose(480), null], 768, FPS).map((s) => [s.from, s.to])).toEqual([
+      [1, 40],
+    ]);
   });
 
   test('duruş hiç yokken baştan sona hareket tek çekim', () => {

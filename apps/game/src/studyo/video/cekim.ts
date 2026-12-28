@@ -40,7 +40,8 @@ export function poseOf(c: Cut | null, videoW: number, videoH: number, k = 1): Po
     if (sy < 0 || sy >= SIL_H) continue;
     for (let x = 0; x < c.w; x++) {
       const sx = Math.floor((c.x + x - left) / cell);
-      if (sx >= 0 && sx < SIL_W) sum[sy * SIL_W + sx] = (sum[sy * SIL_W + sx] as number) + (c.alpha[y * c.w + x] as number);
+      if (sx >= 0 && sx < SIL_W)
+        sum[sy * SIL_W + sx] = (sum[sy * SIL_W + sx] as number) + (c.alpha[y * c.w + x] as number);
     }
   }
   for (let i = 0; i < sil.length; i++) sil[i] = Math.min(255, (sum[i] as number) / (cell * cell));
