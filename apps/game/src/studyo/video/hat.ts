@@ -295,6 +295,7 @@ export class VideoLine {
       images,
       steps: m.steps,
       active: m.active,
+      hit: plan.active === null ? null : (plan.frames[plan.active] ?? null),
       loop: plan.loop,
       taken: r.to - r.from + 1,
       used: m.order.length,

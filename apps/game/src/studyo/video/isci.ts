@@ -2,18 +2,26 @@
 import { Stopped, VideoLine } from './hat';
 import type { Ask, Progress, Reply } from './ileti';
 
-/** Video işçisi: istekler sırayla; 'dur' süren işi keser. */
+/** Video işçisi: istekler sırayla. `dur` yalnız kendi sırasındaki işi keser (sürüyorsa) ya da hiç başlatmaz. */
 const line = new VideoLine();
 let chain: Promise<void> = Promise.resolve();
+let current = 0;
+const cancelled = new Set<number>();
 const post = (r: Reply, move: Transferable[] = []): void => self.postMessage(r, move);
 
-self.onmessage = (e: MessageEvent<{ seq: number; ask: Ask } | 'dur'>) => {
-  if (e.data === 'dur') {
-    line.stop();
+self.onmessage = (e: MessageEvent<{ seq: number; ask: Ask } | { dur: number }>) => {
+  if ('dur' in e.data) {
+    if (e.data.dur === current) line.stop();
+    else if (e.data.dur > current) cancelled.add(e.data.dur);
     return;
   }
   const { seq, ask } = e.data;
   chain = chain.then(async () => {
+    current = seq;
+    if (cancelled.delete(seq)) {
+      post({ seq, stopped: true });
+      return;
+    }
     let last = 0;
     const progress = (p: Progress): void => {
       // saniyede en çok ~30 ileti; son kare hep bildirilir

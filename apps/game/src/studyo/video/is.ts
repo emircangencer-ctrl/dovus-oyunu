@@ -1,7 +1,8 @@
 import type { CharPack } from '../../karakter/paket';
 import type { Ask, Built, Preview, Progress, Reply, ShotRequest, VideoInfo } from './ileti';
 
-/** Video işçisinin ana sayfadaki yüzü. `stop` süren işi keser (sözü null ile biter); sıradakiler çalışır. */
+/** Video işçisinin ana sayfadaki yüzü. `stop` son istenen işlemeyi keser (sözü null ile biter); okunan video
+ *  ve diğer işler sürer. */
 export type VideoJob = {
   open(file: Blob, on: (p: Progress) => void): Promise<VideoInfo | null>;
   process(pack: CharPack, req: ShotRequest, on: (p: Progress) => void): Promise<Preview | null>;
@@ -17,6 +18,7 @@ export function createVideoJob(): VideoJob {
   const worker = new Worker(new URL('./isci.ts', import.meta.url), { type: 'module' });
   const waiting = new Map<number, Waiting>();
   let seq = 0;
+  let processing = 0;
   worker.onmessage = (e: MessageEvent<Reply>) => {
     const r = e.data;
     const w = waiting.get(r.seq);
@@ -43,10 +45,14 @@ export function createVideoJob(): VideoJob {
     });
   return {
     open: (file, on) => ask({ op: 'ac', file }, on),
-    process: (pack, req, on) => ask({ op: 'isle', pack, req }, on),
+    process: (pack, req, on) => {
+      const p = ask<Preview>({ op: 'isle', pack, req }, on);
+      processing = seq;
+      return p;
+    },
     build: (pack, reqs, on) => ask({ op: 'kur', pack, reqs }, on),
     drop: (video) => void ask({ op: 'birak', video }),
-    stop: () => worker.postMessage('dur'),
+    stop: () => worker.postMessage({ dur: processing }),
     close: () => {
       worker.terminate();
       for (const w of waiting.values()) w.ok(null);

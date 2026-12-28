@@ -45,6 +45,8 @@ export type Preview = {
   /** adımlar: `f` images sırası; dx, dy ayak noktasına göre sprite pikseli */
   steps: { f: number; t: number; dx: number; dy: number }[];
   active: number | null;
+  /** kullanılan vuruş karesi (video sırası) */
+  hit: number | null;
   loop: number | null;
   /** videodaki kare sayısı → çizimdeki tekil kare */
   taken: number;

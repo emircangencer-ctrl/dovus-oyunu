@@ -135,7 +135,7 @@ export function createCharacters(ctx: StudioCtx): StudioScreen {
     row('Kare verisi', `tam · ${KUKLA_PACK.fighter.attacks.length} saldırı`),
     comboRow(KUKLA_PACK),
     row('Çizim', 'yok (kutular)'),
-    el('p', { class: 'st-not' }, 'Yeni karaktere taban olur: kare verisini kopyala, üstüne çizim ekle.'),
+    el('p', { class: 'st-not' }, 'Yeni karaktere taban olur; çizimi videoyla gelir.'),
     kActions,
   );
   kukla.append(kView, kInfo);

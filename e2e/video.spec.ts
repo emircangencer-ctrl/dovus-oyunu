@@ -143,10 +143,13 @@ test('klavye: ok tuşları çekimi, Enter hareketi seçer, Esc geri döner; yön
   await pick(page, 2, 'Ağır Tekme');
   await expect(page.getByTestId('cekim-2')).toContainText('YERİNE KOYAR', { timeout: 60_000 });
   // yön çevrilince uç öteki tarafta aranır: vuruş karesi yeniden önerilir ve çekim yeniden işlenir
+  const hit = page.getByTestId('kv-vurus').getByRole('textbox');
+  const straight = await hit.inputValue();
   await page.getByRole('button', { name: 'SAĞA BAKIYOR' }).click();
   await expect(page.getByTestId('cekim-2')).toContainText('İŞLENİYOR');
   await expect(page.getByRole('button', { name: 'SOLA BAKIYOR · ÇEVRİLDİ' })).toBeVisible();
   await expect(page.getByTestId('cekim-2')).toContainText('YERİNE KOYAR', { timeout: 60_000 });
+  await expect(hit).not.toHaveValue(straight);
   // aynı hareket iki çekime verilemez: sonuncuda kalır
   await pick(page, 1, 'Ağır Tekme');
   await expect(page.getByTestId('cekim-2')).toContainText('ATANMADI');
@@ -215,4 +218,16 @@ test('kuklayı kopyala: çizimsiz yeni karakter kutuyla açılır ve düzenlenir
   await expect(page.getByRole('heading', { name: 'YENİ KARAKTER', exact: true })).toBeVisible();
   await expect(page.getByTestId('hareketler')).toContainText('0 hazır');
   await expect(page.getByTestId('yer-tutucu')).toContainText('«kutu»');
+});
+
+test('ikinci video okunurken birincinin ayarı değişse de ikisinin çekimleri de gelir', async ({ page }) => {
+  test.setTimeout(180_000);
+  await openVideoTab(page);
+  await page.getByLabel('Video seç').setInputFiles([ornek('kisa.mp4'), ornek('kisa-hayalet.mp4')]);
+  await expect(page.getByTestId('cekim-2')).toBeVisible({ timeout: 90_000 });
+  // ikinci video işçide okunurken seçim ve ardından ayar değişikliği (süren iş kesilir)
+  await pick(page, 2, 'Ağır Tekme');
+  await page.getByRole('button', { name: 'Dış hat (px) artır' }).click();
+  await expect(page.getByTestId('cekim-3')).toBeVisible({ timeout: 90_000 });
+  await expect(page.getByTestId('cekim-2')).toContainText('YERİNE KOYAR', { timeout: 90_000 });
 });

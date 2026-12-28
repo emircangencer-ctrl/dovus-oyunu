@@ -181,7 +181,8 @@ export class GlRenderer implements SpriteRenderer {
     this.compressed = this.encoder !== null;
   }
 
-  readonly compressed: boolean;
+  /** kodlayıcı derlenemezse ilk yüklemede false olur */
+  compressed: boolean;
 
   /** ekran kartının adı (sürücünün bildirdiği) */
   readonly gpuName: string;
@@ -225,7 +226,10 @@ export class GlRenderer implements SpriteRenderer {
   private async compressNow(src: TexImageSource, opts: TextureOpts): Promise<Tex> {
     const raw = this.texture(src, opts) as GlTex;
     if ('close' in src) src.close();
-    if (!this.encoder || !(await this.encoder.ready())) return raw;
+    if (!this.encoder || !(await this.encoder.ready())) {
+      this.compressed = false;
+      return raw;
+    }
     try {
       const p = await this.encoder.encode(raw.tex, raw.w, raw.h, Boolean(opts.red), (work) => this.outside(work));
       const out: GlTex = { tex: p.tex, w: p.w, h: p.h, flipY: false };

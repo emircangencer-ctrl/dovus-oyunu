@@ -55,6 +55,7 @@ export function createDisplay(canvas: HTMLCanvasElement, opts: { force2d?: boole
     h: size.height,
     calls: renderer.stats.calls,
     kind: renderer.kind,
+    packed: renderer.compressed,
   });
 
   let stillColor: Rgb | null = null;
@@ -144,6 +145,7 @@ type PerfInfo = {
   h: number;
   calls: number;
   kind: string;
+  packed: boolean;
 };
 
 /** F3 ile açılıp kapanan küçük gösterge; yazı yarım saniyede bir ve yalnız değişince güncellenir. */
@@ -172,7 +174,7 @@ function perfOverlay(): { update(read: () => PerfInfo): void } {
       lastAt = now;
       const p = read();
       const gpu = p.gpu === null ? '—' : `${p.gpu.toFixed(1)} ms`;
-      const text = `${Math.round(p.fps)} FPS · en kötü ${p.p99.toFixed(1)} ms · ekran kartı ${gpu} · ${p.w}×${p.h} (%${Math.round(p.q * 100)}) · ${p.calls} çağrı · ${p.kind === 'webgl2' ? 'WebGL2' : 'yedek 2D'}`;
+      const text = `${Math.round(p.fps)} FPS · en kötü ${p.p99.toFixed(1)} ms · ekran kartı ${gpu} · ${p.w}×${p.h} (%${Math.round(p.q * 100)}) · ${p.calls} çağrı · ${p.kind === 'webgl2' ? 'WebGL2' : 'yedek 2D'} · doku ${p.packed ? 'sıkışık' : 'ham'}`;
       if (text !== lastText) {
         box.textContent = text;
         lastText = text;

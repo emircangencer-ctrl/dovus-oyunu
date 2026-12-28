@@ -224,8 +224,10 @@ export function createVideoScreen(id: string, ctx: StudioCtx, files: readonly Fi
   // ---------- video açma ----------
   let progress: { text: string; done: number; total: number; since: number } | null = null;
   const report = (text: string) => {
-    const since = performance.now();
+    // süre ilk kareden ölçülür: işçide sıra beklemek kalan süreyi şişirmesin
+    let since = 0;
     return (p: { done: number; total: number }): void => {
+      since ||= performance.now();
       progress = { text, ...p, since };
       renderFoot();
     };
@@ -583,7 +585,7 @@ export function createVideoScreen(id: string, ctx: StudioCtx, files: readonly Fi
     toS.set(it.to + 1);
     const attack = it.ref?.kind === 'attack';
     hitS.row.hidden = !attack;
-    hitS.set((it.active ?? hitOf(it)) + 1);
+    hitS.set((it.active ?? it.preview?.hit ?? hitOf(it)) + 1);
     hitS.row.classList.toggle('is-onerilen', it.active === null);
     lineS.set(outline);
     // boy yalnız ilk eklemede seçilir: sonrakiler aynı boya gelir
@@ -713,6 +715,7 @@ export function createVideoScreen(id: string, ctx: StudioCtx, files: readonly Fi
       setText(title, s.current.name);
       render();
       addFiles(files);
+      void pump();
     },
     (err: unknown) => {
       if (!stopped) fail(`Paket açılamadı: ${String(err)}`);
